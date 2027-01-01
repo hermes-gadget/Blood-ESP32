@@ -29,11 +29,11 @@ priv fn clone_stack_max_cap(pal: u64) -> u64 {
 /// byte-for-byte: freestanding Wasm declares `@__blood_clone_inline` before `@__blood_cloning`,
 /// while [[write_cell_runtime]] emits the reverse.
 priv fn push_clone_stack_globals(mut out: str, tls: str, pal: u64, inline_before_cloning: bool) {
-    out.push("@__blood_clone_head = private ${tls} global ptr null, align ${pal}\n")
-    out.push("@__blood_clone_len = private ${tls} global i64 0, align 8\n")
-    out.push("@__blood_clone_cap = private ${tls} global i64 0, align 8\n")
-    let inline_decl = "@__blood_clone_inline = private ${tls} global [${CELL_DROP_INLINE_CAP} x { ptr, ptr }] zeroinitializer, align ${pal}\n"
-    let cloning_decl = "@__blood_cloning = private ${tls} global i1 false, align 1\n"
+    out.push("@__blood_clone_head = internal ${tls} global ptr null, align ${pal}\n")
+    out.push("@__blood_clone_len = internal ${tls} global i64 0, align 8\n")
+    out.push("@__blood_clone_cap = internal ${tls} global i64 0, align 8\n")
+    let inline_decl = "@__blood_clone_inline = internal ${tls} global [${CELL_DROP_INLINE_CAP} x { ptr, ptr }] zeroinitializer, align ${pal}\n"
+    let cloning_decl = "@__blood_cloning = internal ${tls} global i1 false, align 1\n"
     let (first, second): (str, str) = if inline_before_cloning { (inline_decl, cloning_decl) } else { (cloning_decl, inline_decl) }
     out.push(first)
     out.push(second)
@@ -941,10 +941,10 @@ pub fn write_cell_runtime(mut out: str, link: str, mode: RtMode, target: LlvmTar
     // 64-byte cache line instead of placing draining past the 2 KiB inline stack.
     // Keep align 8 on the definition until RT_SIGS lowers pointer-global alignments to pal.
     out.push("@__blood_dead_head = ${link}${tls} global ptr null, align 8\n")
-    out.push("@__blood_dead_len = private ${tls} global i64 0, align 8\n")
-    out.push("@__blood_dead_cap = private ${tls} global i64 0, align 8\n")
+    out.push("@__blood_dead_len = internal ${tls} global i64 0, align 8\n")
+    out.push("@__blood_dead_cap = internal ${tls} global i64 0, align 8\n")
     out.push("@__blood_draining = ${link}${tls} global i1 false, align 1\n")
-    out.push("@__blood_dead_inline = private ${tls} global [${CELL_DROP_INLINE_CAP} x { ptr, i64, i64, ptr }] zeroinitializer, align 8\n")
+    out.push("@__blood_dead_inline = internal ${tls} global [${CELL_DROP_INLINE_CAP} x { ptr, i64, i64, ptr }] zeroinitializer, align 8\n")
     // Cold grow/OOM helper: kept out of line so its malloc/copy loop never forces callee-saved
     // spills or AVX vzeroupper transitions onto the hot inline push or drain loop.
     out.push("define private fastcc ptr @__blood_dead_grow(i64 %dlen, i64 %dcap, ptr %cur) cold noinline #0 {\n")

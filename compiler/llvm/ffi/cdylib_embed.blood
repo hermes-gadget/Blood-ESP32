@@ -51,14 +51,14 @@ namespace compiler;
 /// still call `@__blood_trap_guard_reset()` but omit the `_setjmp` boundary. A freestanding/wasm
 /// library traps with `unreachable` and has no host process.
 pub fn cdylib_firewall(mode: RtMode, target: LlvmTarget) -> bool {
-    mode is RtMode.Library && !target_is_wasm(target)
+    mode is RtMode.Library && !target_is_wasm(target) && !target_is_freestanding(target)
 }
 
 /// Whether a target has a native thread-exit destructor hook that allocating code registers via
 /// `@__blood_arena_thread_attach`. `RtMode.Shared` calls the hook exported by its
 /// `RtMode.HostExport` host; Wasm has no host thread-exit destructor.
 priv fn thread_exit_attach(target: LlvmTarget) -> bool {
-    !target_is_wasm(target)
+    !target_is_wasm(target) && !target_is_freestanding(target)
 }
 
 /// Native images that own a runtime unit emit the thread-exit hook so threads started outside

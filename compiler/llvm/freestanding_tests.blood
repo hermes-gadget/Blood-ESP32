@@ -300,10 +300,10 @@ priv fn freestanding_alloc_judge_script() -> str {
 
 test "freestanding calloc skips memset only on zeroed page sources" {
     let wasm_ir = wasm_rt_input(RtMode.Library).emit_wasm_rt_ir()?
-    assert wasm_ir.contains("@__blood_wasm_bins = private global [400 x i32] zeroinitializer, align 4")
-    assert wasm_ir.contains("@__blood_wasm_sl_bmap = private global [25 x i32] zeroinitializer, align 4")
-    assert wasm_ir.contains("@__blood_wasm_fl_bmap = private global i32 0, align 4")
-    assert wasm_ir.contains("define private void @__blood_wasm_mark_next(i32 %end) #0")
+    assert wasm_ir.contains("@__blood_wasm_bins = internal global [400 x i32] zeroinitializer, align 4")
+    assert wasm_ir.contains("@__blood_wasm_sl_bmap = internal global [25 x i32] zeroinitializer, align 4")
+    assert wasm_ir.contains("@__blood_wasm_fl_bmap = internal global i32 0, align 4")
+    assert wasm_ir.contains("define internal void @__blood_wasm_mark_next(i32 %end) #0")
     assert !wasm_ir.contains("%free_blk")
     let wasm_calloc = wasm_rt_fn(wasm_ir, "define hidden ptr @calloc(i32 %count, i32 %size) #0")
     assert wasm_calloc.contains("%old_top = load i32, ptr @__blood_wasm_bump, align 4")

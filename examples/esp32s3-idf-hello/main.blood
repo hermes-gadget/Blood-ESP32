@@ -1,0 +1,10 @@
+/// The Blood half of the ESP32-S3 hello example: exports `blood_main`, which the
+/// ESP-IDF `app_main` shim in main/main.c calls and prints.
+namespace hello
+
+@export("blood_main")
+pub fn blood_main() -> i32 {
+    return 42
+}
+
+pub fn main() -> u8 { 0u8 }
