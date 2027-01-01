@@ -133,7 +133,12 @@ priv fn freestanding_rt_ir(rt: RtInput, target: LlvmTarget, pages: FreestandingP
     if freestanding_bundles_libc(target) { push_freestanding_rtsys_stubs(mut out, link) }
     else { push_freestanding_platform_stubs(mut out, link) }
     let suffix = target_cpu_attr_suffix(rt.target_attrs)
-    out.push("\nattributes #0 = { nounwind \"no-builtins\" \"frame-pointer\"=\"non-leaf\" \"less-precise-fpmad\"=\"false\" \"no-infs-fp-math\"=\"false\" \"no-nans-fp-math\"=\"false\" \"unsafe-fp-math\"=\"false\"${suffix} }\nattributes #1 = { cold noreturn nounwind \"no-builtins\" }\n")
+    // Xtensa keeps no frame pointer: LLVM's Xtensa backend puts it in a7, which is also the
+    // sixth argument register, and a function that needs a frame (anything with a dynamic stack)
+    // then returns its multi-word arguments corrupted. No frame pointer -> the full a2..a7
+    // argument range stays intact (verified on the ESP32-S3: 24-byte records round-trip once it is off).
+    let fp_attr: str = if target is LlvmTarget.XtensaEsp32S3 { "none" } else { "non-leaf" }
+    out.push("\nattributes #0 = { nounwind \"no-builtins\" \"frame-pointer\"=\"${fp_attr}\" \"less-precise-fpmad\"=\"false\" \"no-infs-fp-math\"=\"false\" \"no-nans-fp-math\"=\"false\" \"unsafe-fp-math\"=\"false\"${suffix} }\nattributes #1 = { cold noreturn nounwind \"no-builtins\" }\n")
     out
 }
 
