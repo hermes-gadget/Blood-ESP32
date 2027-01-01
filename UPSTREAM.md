@@ -1,0 +1,59 @@
+# Upstream baseline
+
+Recorded 2027-01-01 (UTC).
+
+## Blood (compiler and standard library)
+
+- Repository: <https://github.com/anomalyco/blood> (default branch `dev`)
+- Licence: MIT — Copyright (c) 2026 Anomaly
+- Documentation: <https://blood-lang.org>
+
+| Field | Value |
+| --- | --- |
+| Pinned baseline | `f7d9eb3e638c7ec3cf9be08106c6a36b1f4e230d` (`dev`, 2026-12-31 18:42:18 -0800) |
+| Distribution checkout | this repository, branch `main` (the pinned upstream history is preserved; Blood-ESP32 commits sit on top) |
+| Latest observed | same as pin (2027-01-01) |
+| Latest release notes in tree | `releases/v0.0.29.md` |
+| Installed `blood` compiler on the build host | `blood 0.0.25 (store vintage #e480e909)` |
+
+The installed compiler is older than the pinned `dev` baseline. The first `--target` probe below was
+run with it; a local study copy of the v0.0.25 tree on a private branch (not an upstream commit) was
+read alongside it. Neither is an upstream baseline for pinning.
+
+### Baseline facts (measured at the pin)
+
+- `compiler/codegen/target_profile.blood` defines `TARGET_PROFILES: [TargetProfile; 18]`: macOS,
+  Linux (x86_64/arm64, glibc and musl), Windows (x64/arm64), wasm32 (unknown/wasi), the Apple app
+  destinations and Android arm64.
+- `TargetArch` = `Aarch64 | X86_64 | Wasm32`. There is no Xtensa/ESP32 arch.
+- `CAbi` = `Aapcs64 | SysV64 | Win64 | Wasm32`.
+- `PtrWidth` has `B64` and `B32`; `ObjFormat` has `MachO | Elf | Coff | Wasm`.
+- No `esp32` or `xtensa` string appears in `compiler/` or `docs/targets.md`.
+- A host build (`--target linux-x64`) of a two-line Blood program works with the installed 0.0.25
+  compiler; `--target xtensa-esp32s3-elf` is rejected as an unrecognised target.
+
+## Espressif toolchain (to be pinned)
+
+| Component | Version / revision | Status |
+| --- | --- | --- |
+| Espressif LLVM/Clang (`espressif/llvm-project`) | — | not pinned |
+| ESP-IDF (`espressif/esp-idf`) | — | not pinned |
+| ESP-IDF tools for ESP32-S3 | — | not pinned |
+| Heltec WiFi LoRa 32 V4 board definition (upstream MeshCore `boards/heltec_v4.json`) | MeshCore `0ec90837…` | recorded in MeshBlood |
+
+Licences: ESP-IDF is Apache-2.0; the espressif/llvm-project fork carries the LLVM project licence
+(Apache-2.0 WITH LLVM-exception). Notices are reproduced in
+[docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+
+## Build environment
+
+- Linux x86_64 build host, 12 vCPU, 20 GB RAM, Ubuntu 24.04 userland.
+- gcc 13.3.0, clang 18.1.3, python 3.14.9, platformio (`pio`).
+- Upstream checkouts, probes and reference builds live outside the repository so the repo stays
+  source-only; their paths are not part of this public baseline.
+
+## Known limitations at baseline
+
+- No ESP32/Xtensa target in the pinned Blood compiler; no Blood-ESP32 changes exist yet.
+- No Espressif toolchain has been installed or pinned.
+- No firmware has been built or booted.
