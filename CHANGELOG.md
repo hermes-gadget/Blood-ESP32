@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.13 — 2027-01-01 (M1 review 3 fixes: cold-boot log validation, smoke exit status, clean-build cold-boot records)
+
+- `examples/esp32s3-coldboot-record/main/main.c`: a malformed stored log is zeroed before use
+  (no out-of-bounds index from a stale `count`); README updated to the four-slot `cboot`/`log`
+  format.
+- `scripts/smoke.sh`: the host suite runs to a log, its real exit status is checked, and only
+  failures in the two documented host-environment classes (clang cc gate, ASan runtime) are
+  accepted.
+- Rebuilt the cold-boot example from clean commit `72a87e027` (app `v0.0.28-1029-g72a87e027`)
+  and re-ran two hand power cycles: POWERON records seq=6/7 in
+  docs/evidence/coldboot-record-clean.log; the previous NVS log survived the app-only reflash.
+
 ## 0.0.12 — 2027-01-01 (M1 review 2 fixes: cold-boot record, complete heap example, regression record, smoke)
 
 - new `examples/esp32s3-coldboot-record`: a complete ESP-IDF project whose shim records the reset

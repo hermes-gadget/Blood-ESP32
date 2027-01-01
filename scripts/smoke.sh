@@ -38,11 +38,29 @@ echo "== check the Xtensa target files"
 echo "== Xtensa runtime tests"
 "$WORK/blood-esp32" test compiler/llvm/llvm_xtensa_rt_tests.blood
 
-echo "== host regression suite (expected today: 94 passed, 39 host-environment failures)"
+echo "== host regression suite (documented host/env baseline: 94 passed, 39 failed)"
+SUITE_LOG="$WORK/host-suite.log"
+set +e
 "$WORK/blood-esp32" test compiler/llvm/llvm_wasm_rt_tests.blood compiler/llvm/llvm_xtensa_rt_tests.blood \
     compiler/llvm/llvm_unit_rt_tests.blood compiler/llvm/llvm_type_glue_tests.blood \
     compiler/llvm/freestanding_tests.blood compiler/llvm/llvm_p0_tls_cone_tests.blood \
-    compiler/llvm/wasm_trap_latch_tests.blood | tail -1
+    compiler/llvm/wasm_trap_latch_tests.blood > "$SUITE_LOG" 2>&1
+SUITE_RC=$?
+set -e
+tail -1 "$SUITE_LOG"
+SUITE_SUMMARY=$(tail -1 "$SUITE_LOG")
+if [ "$SUITE_RC" -ne 0 ]; then
+    PASSED=$(printf '%s\n' "$SUITE_SUMMARY" | sed -n 's/.*passed=\([0-9][0-9]*\).*/\1/p')
+    FAILED=$(printf '%s\n' "$SUITE_SUMMARY" | sed -n 's/.*failed=\([0-9][0-9]*\).*/\1/p')
+    # The only accepted failures are the two host-environment classes documented in
+    # docs/regression-status.md: a missing clang ("" == "" cc gate) and the missing ASan runtime.
+    HOSTENV=$(awk '/^  fail cases=/{getline nxt; print nxt}' "$SUITE_LOG" | grep -c -E '^"" == ""$|libclang_rt\.asan' || true)
+    if [ -z "$PASSED" ] || [ -z "$FAILED" ] || [ "$PASSED" -lt 94 ] || [ "$FAILED" -gt 39 ] || [ "$HOSTENV" -lt "$FAILED" ]; then
+        echo "smoke: host suite regressed (rc=$SUITE_RC; $SUITE_SUMMARY)" >&2
+        exit 1
+    fi
+    echo "smoke: $FAILED failure(s), all host-environment (clang cc gate / ASan runtime); rc=$SUITE_RC expected on this host"
+fi
 
 if [ -n "${BLOOD_CC:-}" ]; then
     echo "== staticlib for examples/esp32s3-idf-hello (BLOOD_CC=$BLOOD_CC)"
