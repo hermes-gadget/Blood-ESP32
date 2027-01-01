@@ -5,16 +5,17 @@ it.
 
 | Target | compile-link | host simulation | device boot | peripherals | real functionality | RF interoperability | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | not started | not started | not started | not started | not started | not started | First embedded target; RF-off required for future lab firmware, not implemented or validated; no RF transmission authorised |
+| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | verified — staticlib linked into an ESP-IDF v6.1.1 app (3 tiny programs) | not started | verified — 3 tiny programs print their result over USB serial after a chip reset ([boot record](esp32s3-boot.md)) | not started | not started | not started | First embedded target; no radio driver in the demo image; RF-off required for future lab firmware, not implemented or validated; no RF transmission authorised |
 | ESP32 (original Xtensa LX6) | not started | — | not started | not started | not started | not started | Not planned; track upstream Blood support first |
 | ESP32-C3/C6 (RISC-V) | not started | — | not started | not started | not started | not started | Separate architecture; not assumed interchangeable |
 | Host targets (linux-x64, linux-arm64, macOS, Windows, wasm32, Apple app targets, Android) | unchanged upstream | — | — | — | — | — | Must stay green; host regressions block every release |
 
 ## Upstream target table
 
-The pinned Blood compiler has 18 `TARGET_PROFILES` rows and lists no ESP32/Xtensa target (see
-`UPSTREAM.md`). Adding the ESP32-S3 profile and its ABI/runtime support is the purpose of this
-project.
+The pinned upstream Blood compiler has 18 `TARGET_PROFILES` rows and lists no ESP32/Xtensa target
+(see `UPSTREAM.md`). Blood-ESP32 adds a 19th row: `LlvmTarget.XtensaEsp32S3`, CLI spelling
+`esp32s3`, triple `xtensa-esp-unknown-elf`, datalayout
+`e-m:e-p:32:32-v1:8:8-i64:64-i128:128-n32`, default CPU flag `-mcpu=esp32s3`.
 
 ## Evidence rules
 
