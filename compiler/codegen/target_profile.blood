@@ -1,8 +1,8 @@
-/// Single source of truth for Blood's eighteen machine profiles.
+/// Single source of truth for Blood's nineteen machine profiles.
 ///
-/// `TargetSpec` closes Blood's twenty supported targets, and `TargetSpec.profile` projects every
+/// `TargetSpec` closes Blood's twenty-one supported targets, and `TargetSpec.profile` projects every
 /// `TargetProfile` using pure `Copy` enum fields (zero `str` fields, zero heap allocation).
-/// `TARGET_PROFILES` lists the eighteen machine profiles in canonical order; both `compiler` and
+/// `TARGET_PROFILES` lists the nineteen machine profiles in canonical order; both `compiler` and
 /// `blood.drive_core` project from here instead of repeating OS or triple switches.
 ///
 /// The ten Apple arm64 destinations (macOS, iOS, Mac Catalyst, tvOS, visionOS and watchOS, each
@@ -181,7 +181,7 @@ pub fn compiler.apple_triple_floor(t: LlvmTarget) -> Option<AppleVersion> {
     triple_os_version(parts[2])
 }
 
-/// A native or WebAssembly build target: the canonical index into `TARGET_PROFILES`.
+/// A native, WebAssembly or bare-metal build target: the canonical index into `TARGET_PROFILES`.
 @derive(std.Eq, std.Ord, std.Hash, std.Show, bind.Pack, Copy)
 pub enum LlvmTarget {
     Aarch64MacOs,
@@ -202,6 +202,7 @@ pub enum LlvmTarget {
     Aarch64Watchos,
     Aarch64WatchosSimulator,
     Aarch64Android,
+    XtensaEsp32S3,
 }
 
 /// The instruction set a target's emitted code runs on.
@@ -210,14 +211,16 @@ pub enum TargetArch {
     Aarch64,
     X86_64,
     Wasm32,
+    Xtensa,
 }
 
-/// The canonical LLVM architecture token (`aarch64`, `x86_64`, `wasm32`).
+/// The canonical LLVM architecture token (`aarch64`, `x86_64`, `wasm32`, `xtensa`).
 pub fn TargetArch.llvm_name(a: TargetArch) -> str {
     match a {
         TargetArch.Aarch64 => "aarch64",
         TargetArch.X86_64 => "x86_64",
         TargetArch.Wasm32 => "wasm32",
+        TargetArch.Xtensa => "xtensa",
     }
 }
 
@@ -332,8 +335,8 @@ pub struct TargetProfile {
     endian: Endian,
 }
 
-/// All eighteen machine profiles in canonical order, projected from [[TargetSpec.profile]].
-pub const TARGET_PROFILES: [TargetProfile; 18] = [
+/// All nineteen machine profiles in canonical order, projected from [[TargetSpec.profile]].
+pub const TARGET_PROFILES: [TargetProfile; 19] = [
     target_profile(.Aarch64MacOs), target_profile(.X86_64MacOs),
     target_profile(.X86_64Linux), target_profile(.Aarch64Linux),
     target_profile(.X86_64Windows), target_profile(.Aarch64Windows),
@@ -343,6 +346,7 @@ pub const TARGET_PROFILES: [TargetProfile; 18] = [
     target_profile(.Aarch64TvosSimulator), target_profile(.Aarch64Xros),
     target_profile(.Aarch64XrosSimulator), target_profile(.Aarch64Watchos),
     target_profile(.Aarch64WatchosSimulator), target_profile(.Aarch64Android),
+    target_profile(.XtensaEsp32S3),
 ]
 
 /// The `TargetProfile` for `t`, projected via [[TargetSpec.profile]] with zero heap allocation.
@@ -372,6 +376,7 @@ priv fn target_names(t: LlvmTarget) -> (str, str) {
         LlvmTarget.Aarch64WatchosSimulator =>
             ("watchos-sim-arm64", "arm64-apple-watchos10.4-simulator"),
         LlvmTarget.Aarch64Android => ("android-arm64", "aarch64-unknown-linux-android28"),
+        LlvmTarget.XtensaEsp32S3 => ("esp32s3", "xtensa-esp-unknown-elf"),
     }
 }
 
@@ -410,7 +415,8 @@ pub fn TargetProfile.test_bin_ext(p: TargetProfile) -> str {
 }
 
 /// The `std.os.Os` / `@target(os = ...)` tag bit index: `0` Linux (including Android), `1` Darwin
-/// (macOS and every Apple app destination), `2` Windows, `3` WASM. Android shares the Linux tag
+/// (macOS and every Apple app destination), `2` Windows, `3` WASM (and bare-metal `Unknown`, the
+/// ESP32-S3's shared tag until Phase E gives it a Bare OS). Android shares the Linux tag
 /// (matching Apple's app platforms sharing the Darwin tag), so no new `Os` variant or mask bit is
 /// introduced. The match names every `TargetOsKind`, so a new OS states its tag instead of
 /// inheriting Darwin's.
@@ -523,9 +529,9 @@ pub fn TargetProfile.uses_comdat(p: TargetProfile) -> bool {
     }
 }
 
-/// The C environment / ABI family is independent of the LLVM machine layout: Linux has two (`Gnu` and `Musl`), and Android uses `Android` (Bionic).
+/// The C environment / ABI family is independent of the LLVM machine layout: Linux has two (`Gnu` and `Musl`), and Android uses `Android` (Bionic). `Bare` is a bare-metal target with no host C library (the ESP32-S3 Xtensa port; LLVM's triple spells this environment `elf`).
 @derive(std.Eq, std.Ord, std.Hash, std.Show, bind.Pack, Copy)
-pub enum ParsedEnv { Darwin, Gnu, Msvc, Wasm, Musl, Android }
+pub enum ParsedEnv { Darwin, Gnu, Msvc, Wasm, Musl, Android, Bare }
 
 /// 64-bit native CPU architectures shared by macOS, Linux, and Windows.
 @derive(std.Eq, std.Ord, std.Hash, std.Show, bind.Pack, Copy)
@@ -558,7 +564,7 @@ pub enum DarwinTarget { MacOs(NativeArch), App(AppleApp) }
 pub enum WasmEnv { Freestanding, WasiP1 }
 
 /// Closed, valid-by-construction compilation target.
-/// Exact cardinality: 2 macOS + 9 Apple app + 4 Linux + 2 Windows + 1 Android + 2 Wasm32 = 20.
+/// Exact cardinality: 2 macOS + 9 Apple app + 4 Linux + 2 Windows + 1 Android + 2 Wasm32 + 1 Xtensa = 21.
 @derive(std.Eq, std.Ord, std.Show, bind.Pack, Copy)
 pub enum TargetSpec {
     Darwin(DarwinTarget),
@@ -566,11 +572,12 @@ pub enum TargetSpec {
     Windows(NativeArch),
     Android,
     Wasm32(WasmEnv),
+    Xtensa,
 }
 
 impl std.Hash for TargetSpec {
     fn hash(s: TargetSpec) -> u64 {
-        // Hash the flat (llvm_target, env) pair so all 20 targets stay distinct.
+        // Hash the flat (llvm_target, env) pair so all 21 targets stay distinct.
         std.Hash.hash((s.llvm_target(), s.env()))
     }
 }
@@ -608,6 +615,7 @@ pub fn TargetSpec.from_llvm(t: LlvmTarget) -> TargetSpec {
         .Aarch64Watchos => TargetSpec.apple_app(.WatchOs(.Device)),
         .Aarch64WatchosSimulator => TargetSpec.apple_app(.WatchOs(.Simulator)),
         .Aarch64Android => .Android,
+        .XtensaEsp32S3 => .Xtensa,
     }
 }
 
@@ -632,6 +640,7 @@ pub fn TargetSpec.llvm_target(s: TargetSpec) -> LlvmTarget {
         .Android => .Aarch64Android,
         .Wasm32(.Freestanding) => .Wasm32Unknown,
         .Wasm32(.WasiP1) => .Wasm32Wasi,
+        .Xtensa => .XtensaEsp32S3,
     }
 }
 
@@ -644,6 +653,7 @@ pub fn TargetSpec.arch(s: TargetSpec) -> TargetArch {
         },
         .Darwin(.App) | .Android => .Aarch64,
         .Wasm32 => .Wasm32,
+        .Xtensa => .Xtensa,
     }
 }
 
@@ -654,6 +664,7 @@ pub fn TargetSpec.obj_format(s: TargetSpec) -> ObjFormat {
         .Linux | .Android => .Elf,
         .Windows => .Coff,
         .Wasm32 => .Wasm,
+        .Xtensa => .Elf,
     }
 }
 
@@ -665,7 +676,7 @@ priv fn TargetSpec.errno(s: TargetSpec) -> ErrnoKind {
         .Windows => .MsvcErrno,
         .Android => .BionicErrno,
         .Wasm32(.WasiP1) => .WasiWeakLocation,
-        .Wasm32(.Freestanding) => .FreestandingStub,
+        .Wasm32(.Freestanding) | .Xtensa => .FreestandingStub,
     }
 }
 
@@ -678,6 +689,7 @@ pub fn TargetSpec.env(s: TargetSpec) -> ParsedEnv {
         .Windows => .Msvc,
         .Android => .Android,
         .Wasm32 => .Wasm,
+        .Xtensa => .Bare,
     }
 }
 
@@ -694,6 +706,7 @@ pub fn TargetSpec.default_cpu_flag(s: TargetSpec) -> Option<str> {
         .Windows(.Aarch64) => .Some("-march=armv8-a+lse+crypto"),
         .Android => .None,
         .Wasm32 => .Some("-msimd128"),
+        .Xtensa => .Some("-mcpu=esp32s3"),
     }
 }
 
@@ -715,7 +728,7 @@ priv fn apple_app_os(app: AppleApp) -> TargetOsKind {
 /// The `TargetProfile` for `s`, projected directly with zero heap allocation.
 pub fn TargetSpec.profile(s: TargetSpec) -> TargetProfile {
     let arch = s.arch()
-    let ptr_width: PtrWidth = match arch { .Aarch64 | .X86_64 => .B64, .Wasm32 => .B32 }
+    let ptr_width: PtrWidth = match arch { .Aarch64 | .X86_64 => .B64, .Wasm32 | .Xtensa => .B32 }
     let (os, c_abi, c_narrow_int_ext, c_bool_ext, weak_strategy, blame_section): (
         TargetOsKind, CAbi, CNarrowIntExt, CBoolExt, WeakStrategy, BlameSection,
     ) = match s {
@@ -739,6 +752,12 @@ pub fn TargetSpec.profile(s: TargetSpec) -> TargetProfile {
             (.Unknown, .Wasm32, .SignZeroExt, .ZeroExt, .WasmWeak, .Omitted),
         .Wasm32(.WasiP1) =>
             (.Wasi, .Wasm32, .SignZeroExt, .ZeroExt, .WasmWeak, .DotBloodBlame),
+        // Bare-metal ESP32-S3. No Xtensa C ABI classifier exists yet, so the C boundary borrows
+        // SysV64 (6 integer argument words, like a2..a7); `c_abi_ptr` and `c_aggregate_abi_with`
+        // then fail closed at the 4-byte pointer width for any by-value record (v1 exports
+        // scalars and pointers only). `Unknown` is the freestanding OS; Phase E gives it a Bare OS.
+        .Xtensa =>
+            (.Unknown, .SysV64, .SignZeroExt, .ZeroExt, .ElfComdat, .DotBloodBlame),
     }
     TargetProfile {
         target: s.llvm_target(), arch, os, ptr_width, c_abi, c_narrow_int_ext, c_bool_ext,
@@ -752,7 +771,7 @@ pub fn TargetSpec.triple(s: TargetSpec) -> str {
     match s {
         .Linux { arch: .X86_64, libc: .Musl } => "x86_64-unknown-linux-musl",
         .Linux { arch: .Aarch64, libc: .Musl } => "aarch64-unknown-linux-musl",
-        .Linux { libc: .Gnu, .. } | .Darwin | .Windows | .Android | .Wasm32 =>
+        .Linux { libc: .Gnu, .. } | .Darwin | .Windows | .Android | .Wasm32 | .Xtensa =>
             target_names(s.llvm_target()).1,
     }
 }
@@ -797,6 +816,8 @@ priv fn triple_arch_named(part: str) -> Option<TargetArch> {
         .Some(TargetArch.X86_64)
     } else if part == "wasm32" {
         .Some(TargetArch.Wasm32)
+    } else if part == "xtensa" {
+        .Some(TargetArch.Xtensa)
     } else {
         .None
     }
@@ -971,6 +992,13 @@ priv fn parse_triple(name: str) -> Option<TargetSpec> {
 priv fn parse_triple_checked(name: str) -> Result<TargetSpec, AppleTripleRejection> {
     if triple_shortcut(name) is .Some(value) {
         return .Ok(TargetSpec.from_llvm(value))
+    }
+    // The ESP32-S3 toolchains spell the Xtensa target in forms the generic grammar cannot read:
+    // `xtensa-esp32s3-elf` (the GNU prefix) reads `esp32s3` as vendor and `elf` as an OS token,
+    // and `xtensa-esp-elf` (ESP-IDF's `--target=`) has no OS token at all. The canonical
+    // `xtensa-esp-unknown-elf` is the row's triple and is found by `triple_shortcut` above.
+    if name == "xtensa-esp32s3-elf" || name == "xtensa-esp-elf" {
+        return .Ok(TargetSpec.Xtensa)
     }
     let parts: Vec<str> = name.split("-")
     let n: u64 = parts.len()

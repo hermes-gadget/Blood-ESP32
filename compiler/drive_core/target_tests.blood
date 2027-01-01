@@ -1,5 +1,5 @@
 /// Tests for `target.blood`: projection parity with `compiler/codegen/target_profile.blood` across
-/// all eighteen `TARGET_PROFILES` rows and both Linux musl environments, short-name/triple/Pack
+/// all nineteen `TARGET_PROFILES` rows and both Linux musl environments, short-name/triple/Pack
 /// round-trips, negative parsing refusals, and platform-specific manifest native inputs.
 namespace blood.drive_core;
 
@@ -74,6 +74,7 @@ priv fn target_test_cases() -> Vec<TargetSpecCase> {
             triple: "arm64-apple-watchos10.4-simulator",
         },
         TargetSpecCase { target: ANDROID_ARM64, llvm_target: compiler.LlvmTarget.Aarch64Android, arch: compiler.TargetArch.Aarch64, os: compiler.TargetOsKind.Android, obj_format: compiler.ObjFormat.Elf, env: compiler.ParsedEnv.Android, short: "android-arm64", triple: "aarch64-unknown-linux-android28" },
+        TargetSpecCase { target: ESP32S3, llvm_target: compiler.LlvmTarget.XtensaEsp32S3, arch: compiler.TargetArch.Xtensa, os: compiler.TargetOsKind.Unknown, obj_format: compiler.ObjFormat.Elf, env: compiler.ParsedEnv.Bare, short: "esp32s3", triple: "xtensa-esp-unknown-elf" },
     ]
 }
 
@@ -142,6 +143,19 @@ test "every target's short name and canonical triple parse back to the same targ
     assert ANDROID_ARM64.triple() == "aarch64-unknown-linux-android28"
     assert ANDROID_ARM64.is_elf() && !ANDROID_ARM64.is_apple() && !ANDROID_ARM64.is_windows() && !ANDROID_ARM64.is_wasm() && !ANDROID_ARM64.is_musl()
     assert ANDROID_ARM64.is_android() && !LINUX_ARM64.is_android()
+
+    // Bare-metal ESP32-S3: one LLVM triple, the GNU toolchain spelling as an alias, and the
+    // esp-clang CPU choice as its default flag.
+    for spell in ["esp32s3", "xtensa-esp-unknown-elf", "xtensa-esp32s3-elf", "xtensa-esp-elf"] {
+        assert Target.parse(spell)? == ESP32S3
+    }
+    assert ESP32S3.triple() == "xtensa-esp-unknown-elf"
+    assert ESP32S3.arch() == compiler.TargetArch.Xtensa && ESP32S3.arch().llvm_name() == "xtensa"
+    assert ESP32S3.os() == compiler.TargetOsKind.Unknown && ESP32S3.obj_format() == compiler.ObjFormat.Elf
+    assert ESP32S3.env() == compiler.ParsedEnv.Bare
+    assert ESP32S3.profile().ptr_width == compiler.PtrWidth.B32 && ESP32S3.profile().is_freestanding()
+    assert ESP32S3.is_elf() && !ESP32S3.is_windows() && !ESP32S3.is_wasm() && !ESP32S3.is_musl()
+    assert compiler.TargetSpec.Xtensa.default_cpu_flag() == .Some("-mcpu=esp32s3")
 }
 
 @budget(max_heap_allocs: 0)
@@ -474,7 +488,7 @@ test "invalid names, bare architectures and unsupported combinations fail Target
     }
 }
 
-test "all twenty canonical targets differ in equality, ordering, hash, Show, triple and Pack bytes" {
+test "all twenty-one canonical targets differ in equality, ordering, hash, Show, triple and Pack bytes" {
     let a: Target = Target.parse("macos-arm64")?
     let b: Target = Target.parse("aarch64-apple-darwin")?
     assert a == b
@@ -486,7 +500,7 @@ test "all twenty canonical targets differ in equality, ordering, hash, Show, tri
     assert !(MACOS_ARM64 == MACOS_X64)
 
     let all = target_test_all_canonical()
-    assert all.len() == 20
+    assert all.len() == 21
     for i in 0..all.len() {
         let ti = all[i]
         assert Target.parse(ti.triple())? == ti
@@ -599,7 +613,7 @@ test "refuses x86_64 and wasm32 Apple app device, simulator and Catalyst triples
     }
 }
 
-test "cartesian arch-vendor-os-env matrix accepts only aliases of the twenty canonical targets" {
+test "cartesian arch-vendor-os-env matrix accepts only aliases of the twenty-one canonical targets" {
     let arches: [str; 3] = ["aarch64", "x86_64", "wasm32"]
     let vendors: [str; 3] = ["apple", "pc", "unknown"]
     let oses: [str; 9] = ["darwin", "linux", "windows", "wasi", "unknown", "ios", "tvos", "xros", "watchos"]

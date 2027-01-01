@@ -683,6 +683,8 @@ priv fn volatile_width_ok(arch: TargetArch, w: AtomWidth) -> bool {
         .U8 | .U16 | .U32 => true
         .U64 => match arch {
             .Aarch64 | .X86_64 | .Wasm32 => true
+            // Xtensa has no 64-bit atomic instruction; an emulated access is not one instruction.
+            .Xtensa => false
         }
     }
 }

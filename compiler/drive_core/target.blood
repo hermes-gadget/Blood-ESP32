@@ -54,11 +54,13 @@ pub const WASM32_UNKNOWN: Target = Target { spec: compiler.TargetSpec.wasm32(.Fr
 pub const WASM32_WASI: Target = Target { spec: compiler.TargetSpec.wasm32(.WasiP1) }
 /// ARM64 Android, API 28+ (Bionic libc).
 pub const ANDROID_ARM64: Target = Target { spec: .Android }
+/// Bare-metal Xtensa LX7 ESP32-S3 (32-bit, no host OS or C library; `-mcpu=esp32s3`).
+pub const ESP32S3: Target = Target { spec: .Xtensa }
 
 /// Why `Target.parse` rejected its text: it names no target Blood builds for.
 @derive(std.Eq, std.Show)
 pub enum TargetInvalid {
-    /// `text` is neither one of the eighteen short names nor a triple of a supported target.
+    /// `text` is neither one of the nineteen short names nor a triple of a supported target.
     Unrecognized { text: str },
 }
 
@@ -128,7 +130,7 @@ pub fn Target.is_coff(t: Target) -> bool {
     t.profile().is_coff()
 }
 
-/// Whether `t` emits ELF objects (Linux GNU, musl, or Android).
+/// Whether `t` emits ELF objects (Linux GNU, musl, Android, or bare-metal Xtensa).
 @budget(max_heap_allocs: 0)
 pub fn Target.is_elf(t: Target) -> bool {
     t.obj_format() is compiler.ObjFormat.Elf
@@ -158,8 +160,9 @@ pub fn Target.is_android(t: Target) -> bool {
     t.os() is compiler.TargetOsKind.Android
 }
 
-/// The target `text` names: one of the eighteen short names (`macos-arm64`, `wasm32-wasi`,
-/// `ios-arm64`, `ios-sim-arm64`, `maccatalyst-arm64`, `tvos-sim-arm64`, `watchos-arm64`, ...),
+/// The target `text` names: one of the nineteen short names (`macos-arm64`, `wasm32-wasi`,
+/// `ios-arm64`, `ios-sim-arm64`, `maccatalyst-arm64`, `tvos-sim-arm64`, `watchos-arm64`, `esp32s3`,
+/// ...),
 /// one of the three bare WebAssembly spellings (`wasm32`, `wasi`, `wasip1`), or an LLVM triple
 /// (`aarch64-apple-darwin`, `arm64-apple-tvos17.4`, `arm64-apple-ios17.4-macabi`,
 /// `x86_64-unknown-linux-musl`, `wasm32-wasip1`). A Linux triple may carry a

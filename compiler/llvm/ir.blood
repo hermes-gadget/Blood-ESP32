@@ -930,6 +930,10 @@ pub fn shard_layout(target: LlvmTarget) -> str {
         LlvmTarget.X86_64Windows => "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128",
         LlvmTarget.Aarch64Windows => "e-m:w-p270:32:32-p271:32:32-p272:64:64-p:64:64-i32:32-i64:64-i128:128-n32:64-S128-Fn32",
         LlvmTarget.Wasm32Unknown | LlvmTarget.Wasm32Wasi => "e-m:e-p:32:32-p10:8:8-p20:8:8-i64:64-i128:128-n32:64-S128-ni:1:10:20",
+        // Measured from the esp-clang 22.1.4 Xtensa target (`-mcpu=esp32s3`): 32-bit pointers,
+        // i64:64, little-endian. The older `i8:8:32-i16:16:32-i64:64-n32` string upstream LLVM 22
+        // prints for generic Xtensa is not what this Espressif toolchain emits.
+        LlvmTarget.XtensaEsp32S3 => "e-m:e-p:32:32-v1:8:8-i64:64-i128:128-n32",
     }
 }
 
