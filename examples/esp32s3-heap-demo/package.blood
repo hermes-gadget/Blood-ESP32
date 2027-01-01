@@ -1,0 +1,6 @@
+Package {
+    name: "heapdemo"
+    src: "."
+    entry: "heapdemo.main"
+    ffi: Ffi { symbols: ["blood_heap_sum"] }
+}

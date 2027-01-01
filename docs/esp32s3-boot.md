@@ -47,30 +47,15 @@ second-boot path.
   allocation call has been exercised on the board. A `std.buf` program compiles for `esp32s3` only
   with `--opt 0` at present: at `--opt 1` or higher esp-clang 21.1.3 crashes in PEI
   (`Cannot scavenge register` in `blood$std.rt.slab_free`), a backend bug to work around later.
-- **A first heap attempt traps, and its cause is a multi-word calling-convention problem.**
-  A `std.buf<i32>` program (`blood_heap_sum(50)`) built at `--opt 0` with a compiler-matched std
-  store links and flashes, but panics on the first allocation (`Guru Meditation Error ...
-  IllegalInstruction`, backtrace `buf_grow_val_slow -> buf_resize_aligned ->
-  buf_alloc_checked_aligned -> __blood_trap_arena_out_of_memory -> __blood_wasm_record_trap`).
-  Narrowing probes on the board (2027-01-01, all in `/tmp/h11` style packages) showed:
-
-  - `malloc`, `free` and `posix_memalign` called directly from a Blood `extern service` work
-    (`blood_malloc_probe(64) = 1`, `posix_memalign(64, 24) = 0`), and plain `u64` arithmetic
-    (`leading_zeros`, shifts, 64-bit compare/divide) returns the right values.
-  - A function returning a 24-byte `struct { p: u64, l: u64, c: u64 }` by value comes back with
-    correct low words but **garbage high words**: `h.p` low 32 = 16, `h.l` = `0x3fc97ff8_00000002`
-    (the high half is a stack address), so `h.l == 2u64` is false while `(h.l & 0xff)` is 2.
-    A `{ u64, u64 }` tuple return and scalar calls are fine.
-  - Disassembly (xtensa-esp32s3-elf-objdump) of the failing caller shows the call passes the
-    three `u64` arguments in `a12..a15` and two stack words and leaves `a11` (the callee's `a3`)
-    uninitialised, while the callee reads its arguments from `a4..a6` plus two stack words.
-  - Stripping `fastcc` from every Xtensa module (experiment, not merged) produced identical machine
-    code and the same result, so this is not a `fastcc`-specific problem: it is the Xtensa calling
-    convention lowering of multi-word by-value arguments/records as emitted from Blood's IR.
-
-  Consequence: `std.rt`'s buffer/allocator code (which passes `{ u64, u64 }` and 24-byte headers
-  through internal calls and compares `u64` fields) cannot be trusted on `esp32s3` until this is
-  fixed. Heap allocation is therefore blocked on this ABI finding, not on the allocator itself.
+- **Heap allocation works through `std.buf` (after the Phase F ABI fix).** The first
+  `std.buf<i32>` attempt trapped on the first allocation; the cause was the Xtensa frame pointer
+  (see below). With the fix, `examples/esp32s3-idf-hello` style probes on the board give
+  `buf_len0 = 0`, `buf_push_len = 1`, `buf_one_len = 1` and `blood_heap_sum(50) = 1225`
+  (`std.buf.new<i32>()` + 50 `push`es + sum, allocating from the ESP-IDF heap). Source:
+  `examples/esp32s3-heap-demo`; log: [docs/evidence/heap-demo.log](evidence/heap-demo.log); image
+  MD5 `187e3639a4bc7cb68b7efb934d9399d8`. Built with `--opt 0` and a compiler-matched std store:
+  at `--opt 1` or higher esp-clang 21.1.3 still crashes in PEI (`Cannot scavenge register` in
+  `blood$std.rt.slab_free`).
 - **No bounds-trap path, aggregate FFI or floating point.**
 - **Single task only.** Thread-local runtime state is lowered to plain globals for Xtensa, so
   Blood state is process-wide; calling (or being called by) several FreeRTOS tasks has not been
@@ -177,6 +162,19 @@ sum `9a4dd48c0f2c6116899a0385ba81a961`, fact `e634825deec4a5758d8df19e8e38dd1f`.
     wasm32.
   - *Closure/drop helpers* in the shared runtime also use `internal` linkage instead of `private`
     (four Phase C test expectations updated).
+
+- **Phase F: no frame pointer on Xtensa (multi-word ABI fix).** A `std.buf` program trapped on
+  its first allocation. Probe programs on the board showed why: a function returning a 24-byte
+  `struct { p: u64, l: u64, c: u64 }` by value came back with correct low words but garbage high
+  words (`h.l = 0x3fc97ff8_00000002`, the high half a stack address), so `h.l == 2u64` was false
+  while `(h.l & 0xff)` was 2 — while `malloc`/`posix_memalign` called directly from Blood, scalar
+  `u64` arithmetic, and `{ u64, u64 }` tuple returns all worked. Disassembly showed the callee
+  saving its frame pointer into `a7`, which is also the sixth argument register, so the caller's
+  last argument word was lost. LLVM's Xtensa backend places the frame pointer in `a7`; emitting
+  `"frame-pointer"="none"` for Xtensa (unit attributes, runtime attributes, `ir.blood`'s
+  `format_unit_attr_row` and `freestanding.rt_ir`) keeps the whole `a2..a7` argument range. With
+  it: records return intact, `std.buf` push/one work and `blood_heap_sum(50) = 1225`. Stripping
+  `fastcc` was tried first and produced identical code, so it was not the cause.
 
 `llvm-nm` on the built `libblood.a`: no `TPOFF` symbol; undefined references are only platform
 symbols (`malloc`, `free`, `posix_memalign`, `memcpy`, `strlen`, `_exit`, `__atomic_store_8` and

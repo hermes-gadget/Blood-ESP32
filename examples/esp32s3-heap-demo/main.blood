@@ -1,0 +1,22 @@
+namespace heapdemo
+
+/// Build a `std.buf<i32>` of `n` values, sum it byte-for-byte from the heap block, return the sum.
+/// Requires the std store (BLOOD_STD_STORE) and --opt 0 on esp32s3 at present.
+@export("blood_heap_sum")
+pub fn blood_heap_sum(n: i32) -> i32 {
+    let v = std.buf.new<i32>()
+    let i: i32 = 0
+    while i < n {
+        v.push(i)
+        i = i.wrapping_add(1)
+    }
+    let total: i32 = 0
+    let j: i32 = 0
+    while j < v.len().to_i32() {
+        total += v.get(j.to_u64())
+        j = j.wrapping_add(1)
+    }
+    total
+}
+
+pub fn main() -> u8 { 0u8 }

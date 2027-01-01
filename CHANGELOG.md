@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.10 — 2027-01-01 (Phase F: no Xtensa frame pointer — multi-word ABI fixed, heap works)
+
+- compiler: Xtensa unit and freestanding-runtime attribute groups emit `"frame-pointer"="none"`;
+  LLVM's Xtensa backend otherwise puts the frame pointer in `a7`, clobbering the sixth argument
+  register and corrupting multi-word arguments/records (a 24-byte record returned garbage high
+  words; `std.buf` trapped on its first allocation).
+- verified on the Heltec V4: 24-byte record round-trip, `std.buf` push/one (`buf_push_len = 1`,
+  `buf_one_len = 1`) and `blood_heap_sum(50) = 1225` built with `--opt 0` and a compiler-matched
+  std store.
+- docs/esp32s3-boot.md: Phase F section and heap evidence.
+
 ## 0.0.9 — 2027-01-01 (Xtensa multi-word ABI finding blocks the std heap)
 
 - docs/esp32s3-boot.md: the first heap attempt's trap is root-caused to the Xtensa calling
