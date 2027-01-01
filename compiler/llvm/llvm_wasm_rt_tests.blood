@@ -1666,7 +1666,7 @@ test "freestanding TLS globals use rt_tls_model across targets and modes" {
         clone_stack.push("@__blood_clone_len = internal ${want_tls} global i64 0, align 8\n")
         clone_stack.push("@__blood_clone_cap = internal ${want_tls} global i64 0, align 8\n")
         clone_stack.push("@__blood_clone_inline = internal ${want_tls} global [${CELL_DROP_INLINE_CAP} x { ptr, ptr }] zeroinitializer, align 4\n")
-        clone_stack.push("@__blood_cloning = private ${want_tls} global i1 false, align 1\n")
+        clone_stack.push("@__blood_cloning = internal ${want_tls} global i1 false, align 1\n")
         assert ir.contains(clone_stack)
         assert ir.contains("@__blood_export_frame = ${link}${want_tls} global ptr null, align 8\n")
     }

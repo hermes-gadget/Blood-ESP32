@@ -23,7 +23,7 @@ test "host runtime owns public state and export recovery while keeping its priva
     assert ir.contains("@__blood_clone_len = internal thread_local(initialexec) global ")
     assert ir.contains("@__blood_clone_cap = internal thread_local(initialexec) global ")
     assert ir.contains("@__blood_clone_inline = internal thread_local(initialexec) global ")
-    assert ir.contains("@__blood_cloning = private thread_local(initialexec) global ")
+    assert ir.contains("@__blood_cloning = internal thread_local(initialexec) global ")
     assert !ir.contains(" = hidden ")
     assert !ir.contains("define hidden ")
     for sig in RT_SIGS {

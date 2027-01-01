@@ -1,8 +1,9 @@
 # esp32s3-idf-hello
 
 A minimal ESP-IDF v6.1.1 application that links a Blood static library. `main/main.c` is the only C
-code: `app_main` calls the Blood export `blood_main()` and prints its result. No application logic
-lives in C.
+code and is a platform shim: it calls the Blood exports `blood_sum(n)`, `blood_fact(n)` and
+`blood_tick_scale(t)` with runtime arguments, runs a periodic `esp_timer` whose callback calls
+`blood_tick_scale`, then calls `esp_restart()`. No arithmetic lives in C.
 
 ## Build and run
 
@@ -17,15 +18,27 @@ idf.py set-target esp32s3
 idf.py build
 
 # 3. Flash a Heltec WiFi LoRa 32 V4 (16 MB flash)
-esptool --chip esp32s3 write_flash --flash-mode dio --flash-freq 80m --flash-size 16MB \
+esptool --chip esp32s3 --port /dev/ttyACM0 write_flash --flash-mode dio --flash-freq 80m \
+  --flash-size 16MB \
   0x0 build/bootloader/bootloader.bin \
   0x8000 build/partition_table/partition-table.bin \
   0x10000 build/blood_hello.bin
 
-# 4. Read the console (115200 on the board's USB CDC port) after a reset
+# 4. Read the console (115200 on the board's USB-Serial/JTAG port) after a reset
 ```
 
-Expected line after a reset: `blood_main returned 42`.
+Expected console output after a reset (first boot):
 
-See [docs/esp32s3-boot.md](../../docs/esp32s3-boot.md) for the recorded evidence, checksums and
-toolchain pins.
+```
+blood_sum(100) = 5050
+blood_fact(10) = 3628800
+timer tick 1: blood_tick_scale = 8
+timer tick 2: blood_tick_scale = 15
+timer tick 3: blood_tick_scale = 22
+restarting via esp_restart()
+```
+
+and, on the boot that follows the restart: `second boot after restart: staying up`.
+
+See [docs/esp32s3-boot.md](../../docs/esp32s3-boot.md) for the recorded evidence, checksums,
+compiler changes and toolchain pins.
