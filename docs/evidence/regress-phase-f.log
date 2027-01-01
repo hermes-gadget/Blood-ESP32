@@ -1,0 +1,201 @@
+blood: warning: shared object cache lease unavailable for /home/ben/.cache/blood/objs; using local store
+warning: automatic cache prune skipped: permission denied opening cache root: /home/ben/.cache/blood
+query-v2 test scope=reaching
+compiler.ELF PIE module flags attach only to ELF Program and HostExport and lower TLS to localexec (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.ELF PIE module flags attach only to ELF Program and HostExport and lower TLS to localexec (compiler/llvm/llvm_unit_rt_tests.blood:1567)
+"" == ""
+
+  rerun: blood test 'compiler.ELF PIE module flags attach only to ELF Program and HostExport and lower TLS to localexec' --engine native
+compiler.FrameOnly @export unwind preserves an outer arena and skips foreign exit, live under clang (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.FrameOnly @export unwind preserves an outer arena and skips foreign exit, live under clang (compiler/llvm/llvm_p0_tls_cone_tests.blood:618)
+"" == ""
+
+  rerun: blood test 'compiler.FrameOnly @export unwind preserves an outer arena and skips foreign exit, live under clang' --engine native
+compiler.Mach-O RtMode.Shared compiles under clang with zero TLVP relocations on arm64 and x86_64 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.Mach-O RtMode.Shared compiles under clang with zero TLVP relocations on arm64 and x86_64 (compiler/llvm/llvm_p0_tls_cone_tests.blood:817)
+"" == ""
+
+  rerun: blood test 'compiler.Mach-O RtMode.Shared compiles under clang with zero TLVP relocations on arm64 and x86_64' --engine native
+compiler.Option<str> glue frees and clones only Some, never None or a static Some(""), under ASan (Linux) and BLOOD_RT_SCRUB=1 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.Option<str> glue frees and clones only Some, never None or a static Some(""), under ASan (Linux) and BLOOD_RT_SCRUB=1 (compiler/llvm/llvm_type_glue_tests.blood:567)
+"" == ""
+
+  rerun: blood test 'compiler.Option<str> glue frees and clones only Some, never None or a static Some(""), under ASan (Linux) and BLOOD_RT_SCRUB=1' --engine native
+compiler.P0 #2 & Wave B2: blood_rt_run_job restores arena drops and weak/strong blood_rt_scope_unwind link cleanly under clang-23 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.P0 #2 & Wave B2: blood_rt_run_job restores arena drops and weak/strong blood_rt_scope_unwind link cleanly under clang-23 (compiler/llvm/llvm_unit_rt_tests.blood:220)
+"" == ""
+
+  rerun: blood test 'compiler.P0 #2 & Wave B2: blood_rt_run_job restores arena drops and weak/strong blood_rt_scope_unwind link cleanly under clang-23' --engine native
+compiler.RuntimeCell Shared, Channel, Sink and SlabArena glue compiles under clang-23 -O2 and passes ASan (Linux) + BLOOD_RT_SCRUB=1 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.RuntimeCell Shared, Channel, Sink and SlabArena glue compiles under clang-23 -O2 and passes ASan (Linux) + BLOOD_RT_SCRUB=1 (compiler/llvm/llvm_type_glue_tests.blood:820)
+"" == ""
+
+  rerun: blood test 'compiler.RuntimeCell Shared, Channel, Sink and SlabArena glue compiles under clang-23 -O2 and passes ASan (Linux) + BLOOD_RT_SCRUB=1' --engine native
+compiler.WASI runtime omits native cdylib embed glue and emits no-builtins matching freestanding wasm (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.WASI runtime omits native cdylib embed glue and emits no-builtins matching freestanding wasm (compiler/llvm/llvm_unit_rt_tests.blood:782)
+"" == ""
+
+  rerun: blood test 'compiler.WASI runtime omits native cdylib embed glue and emits no-builtins matching freestanding wasm' --engine native
+compiler.Wave B2: strong blood_rt_scope_unwind overrides rt.ll weak fallback and cross-target runtimes pass clang-23 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.Wave B2: strong blood_rt_scope_unwind overrides rt.ll weak fallback and cross-target runtimes pass clang-23 (compiler/llvm/llvm_unit_rt_tests.blood:244)
+"" == ""
+
+  rerun: blood test 'compiler.Wave B2: strong blood_rt_scope_unwind overrides rt.ll weak fallback and cross-target runtimes pass clang-23' --engine native
+compiler.Windows COFF runtime and shared dylib metadata emit COMDAT i128 div/rem libcalls (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.Windows COFF runtime and shared dylib metadata emit COMDAT i128 div/rem libcalls (compiler/llvm/llvm_unit_rt_tests.blood:1467)
+"" == ""
+
+  rerun: blood test 'compiler.Windows COFF runtime and shared dylib metadata emit COMDAT i128 div/rem libcalls' --engine native
+compiler.a Shared box aligned past 16 frees malloc's base, never its interior cell, under ASan (Linux) (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.a Shared box aligned past 16 frees malloc's base, never its interior cell, under ASan (Linux) (compiler/llvm/llvm_type_glue_tests.blood:1013)
+"" == ""
+
+  rerun: blood test 'compiler.a Shared box aligned past 16 frees malloc'\''s base, never its interior cell, under ASan (Linux)' --engine native
+compiler.a fails -> str result builds, matches, reads and drops each error at byte 0, under ASan (Linux) and BLOOD_RT_SCRUB=1 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.a fails -> str result builds, matches, reads and drops each error at byte 0, under ASan (Linux) and BLOOD_RT_SCRUB=1 (compiler/llvm/llvm_type_glue_tests.blood:658)
+"" == ""
+
+  rerun: blood test 'compiler.a fails -> str result builds, matches, reads and drops each error at byte 0, under ASan (Linux) and BLOOD_RT_SCRUB=1' --engine native
+compiler.a library trap unwind restores callback TLS slots keyed by its jump buffer, live under clang (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.a library trap unwind restores callback TLS slots keyed by its jump buffer, live under clang (compiler/llvm/llvm_unit_rt_tests.blood:313)
+"" == ""
+
+  rerun: blood test 'compiler.a library trap unwind restores callback TLS slots keyed by its jump buffer, live under clang' --engine native
+compiler.atom_const_order folds unique dominating constants and falls back to seq_cst on dynamic or non-dominated orderings under clang-23 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.atom_const_order folds unique dominating constants and falls back to seq_cst on dynamic or non-dominated orderings under clang-23 (compiler/llvm/llvm_type_glue_tests.blood:1171)
+"" == ""
+
+  rerun: blood test 'compiler.atom_const_order folds unique dominating constants and falls back to seq_cst on dynamic or non-dominated orderings under clang-23' --engine native
+compiler.buf retain and cow element loops are bounded by the kept count, not len or copy_len (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.buf retain and cow element loops are bounded by the kept count, not len or copy_len (compiler/llvm/llvm_type_glue_tests.blood:2773)
+"" == ""
+
+  rerun: blood test 'compiler.buf retain and cow element loops are bounded by the kept count, not len or copy_len' --engine native
+compiler.buf retain detaches static recursive-cell buffers and leaves non-cell static buffers lazy (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.buf retain detaches static recursive-cell buffers and leaves non-cell static buffers lazy (compiler/llvm/llvm_type_glue_tests.blood:2411)
+"" == ""
+
+  rerun: blood test 'compiler.buf retain detaches static recursive-cell buffers and leaves non-cell static buffers lazy' --engine native
+compiler.buf retain glue passes non-zero site sentinel to charge buffer_copies and rt_trap resolves it to @.rt_site under clang-23 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.buf retain glue passes non-zero site sentinel to charge buffer_copies and rt_trap resolves it to @.rt_site under clang-23 (compiler/llvm/llvm_type_glue_tests.blood:1236)
+"" == ""
+
+  rerun: blood test 'compiler.buf retain glue passes non-zero site sentinel to charge buffer_copies and rt_trap resolves it to @.rt_site under clang-23' --engine native
+compiler.by-value str and buf glue handles B32 SSO upper bits and padding zeroing under clang-23 (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.by-value str and buf glue handles B32 SSO upper bits and padding zeroing under clang-23 (compiler/llvm/llvm_type_glue_tests.blood:2547)
+"" == ""
+
+  rerun: blood test 'compiler.by-value str and buf glue handles B32 SSO upper bits and padding zeroing under clang-23' --engine native
+compiler.clang-23 compiles freestanding wasm32 runtime at -O3 -msimd128 and -O0, and wasm-ld-23 links a zero-import .wasm (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.clang-23 compiles freestanding wasm32 runtime at -O3 -msimd128 and -O0, and wasm-ld-23 links a zero-import .wasm (compiler/llvm/llvm_wasm_rt_tests.blood:638)
+"" == ""
+
+  rerun: blood test 'compiler.clang-23 compiles freestanding wasm32 runtime at -O3 -msimd128 and -O0, and wasm-ld-23 links a zero-import .wasm' --engine native
+compiler.compiled TLS side-stack preserves header words, grows on wide trees, and frees cleanly with zero leaks (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.compiled TLS side-stack preserves header words, grows on wide trees, and frees cleanly with zero leaks (compiler/llvm/llvm_type_glue_tests.blood:346)
+"" == ""
+
+  rerun: blood test 'compiler.compiled TLS side-stack preserves header words, grows on wide trees, and frees cleanly with zero leaks' --engine native
+compiler.compiled __blood_cell_alloc charges clamped 1 byte for a 0-byte cell to __blood_heap_bytes (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.compiled __blood_cell_alloc charges clamped 1 byte for a 0-byte cell to __blood_heap_bytes (compiler/llvm/llvm_type_glue_tests.blood:923)
+"" == ""
+
+  rerun: blood test 'compiler.compiled __blood_cell_alloc charges clamped 1 byte for a 0-byte cell to __blood_heap_bytes' --engine native
+compiler.composite type glue propagates nocapture strictly and cell disposers carry nocapture (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.composite type glue propagates nocapture strictly and cell disposers carry nocapture (compiler/llvm/llvm_type_glue_tests.blood:1849)
+"" == ""
+
+  rerun: blood test 'compiler.composite type glue propagates nocapture strictly and cell disposers carry nocapture' --engine native
+compiler.cyclic owned buf and Box retain and COW clone 200k-deep trees iteratively without stack overflow (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.cyclic owned buf and Box retain and COW clone 200k-deep trees iteratively without stack overflow (compiler/llvm/llvm_type_glue_tests.blood:4905)
+"" == ""
+
+  rerun: blood test 'compiler.cyclic owned buf and Box retain and COW clone 200k-deep trees iteratively without stack overflow' --engine native
+compiler.freestanding f16 libcalls survive wasm32 ThinLTO and strip cleanly when unused (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding f16 libcalls survive wasm32 ThinLTO and strip cleanly when unused (compiler/llvm/llvm_wasm_rt_tests.blood:920)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding f16 libcalls survive wasm32 ThinLTO and strip cleanly when unused' --engine native
+compiler.freestanding wasm32 allocator covers 8B header, TLSF bins, wilderness, fallback, realloc, and calloc (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding wasm32 allocator covers 8B header, TLSF bins, wilderness, fallback, realloc, and calloc (compiler/llvm/freestanding_tests.blood:334)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding wasm32 allocator covers 8B header, TLSF bins, wilderness, fallback, realloc, and calloc' --engine native
+compiler.freestanding wasm32 allocator, RtSys shims, state cells, drops, and trap record link and execute end-to-end (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding wasm32 allocator, RtSys shims, state cells, drops, and trap record link and execute end-to-end (compiler/llvm/llvm_wasm_rt_tests.blood:679)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding wasm32 allocator, RtSys shims, state cells, drops, and trap record link and execute end-to-end' --engine native
+compiler.freestanding wasm32 f16 IEEE-754 libcalls compile, link with zero imports, and pass round-to-nearest-even judge (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding wasm32 f16 IEEE-754 libcalls compile, link with zero imports, and pass round-to-nearest-even judge (compiler/llvm/llvm_wasm_rt_tests.blood:823)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding wasm32 f16 IEEE-754 libcalls compile, link with zero imports, and pass round-to-nearest-even judge' --engine native
+compiler.freestanding wasm32 fma and fmod match native libm on edges and 300000 random cases (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding wasm32 fma and fmod match native libm on edges and 300000 random cases (compiler/llvm/llvm_wasm_rt_tests.blood:1236)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding wasm32 fma and fmod match native libm on edges and 300000 random cases' --engine native
+compiler.freestanding_rt_ir isolates target-specific page sources and rejects hosted or malformed inputs (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.freestanding_rt_ir isolates target-specific page sources and rejects hosted or malformed inputs (compiler/llvm/llvm_wasm_rt_tests.blood:1611)
+"" == ""
+
+  rerun: blood test 'compiler.freestanding_rt_ir isolates target-specific page sources and rejects hosted or malformed inputs' --engine native
+compiler.native program runtime registers the thread-exit hook and flushes on C thread exit (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.native program runtime registers the thread-exit hook and flushes on C thread exit (compiler/llvm/llvm_unit_rt_tests.blood:1369)
+"" == ""
+
+  rerun: blood test 'compiler.native program runtime registers the thread-exit hook and flushes on C thread exit' --engine native
+compiler.non-capturing type glue emits nocapture on defs and decls including value-word str and buf glue (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.non-capturing type glue emits nocapture on defs and decls including value-word str and buf glue (compiler/llvm/llvm_type_glue_tests.blood:1554)
+"" == ""
+
+  rerun: blood test 'compiler.non-capturing type glue emits nocapture on defs and decls including value-word str and buf glue' --engine native
+compiler.non-frame @export keeps the lean wrapper and cdylib setjmp firewall while transitive arena, indirect calls and step sharing keep the full frame (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.non-frame @export keeps the lean wrapper and cdylib setjmp firewall while transitive arena, indirect calls and step sharing keep the full frame (compiler/llvm/llvm_p0_tls_cone_tests.blood:603)
+"" == ""
+
+  rerun: blood test 'compiler.non-frame @export keeps the lean wrapper and cdylib setjmp firewall while transitive arena, indirect calls and step sharing keep the full frame' --engine native
+compiler.stackless deep-copy clone copies a const tree past CELL_DROP_INLINE_CAP and skips null (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.stackless deep-copy clone copies a const tree past CELL_DROP_INLINE_CAP and skips null (compiler/llvm/llvm_type_glue_tests.blood:2319)
+"" == ""
+
+  rerun: blood test 'compiler.stackless deep-copy clone copies a const tree past CELL_DROP_INLINE_CAP and skips null' --engine native
+compiler.state cell units declare and load their cells, and the emitted unit compiles (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.state cell units declare and load their cells, and the emitted unit compiles (compiler/llvm/llvm_type_glue_tests.blood:489)
+"" == ""
+
+  rerun: blood test 'compiler.state cell units declare and load their cells, and the emitted unit compiles' --engine native
+compiler.str rehome points a copied inline or owned str at its lender's bytes as borrowed (depth 0, Direct) native
+  fail cases=1: /usr/bin/ld: cannot find /home/ben/.local/llvm18/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.asan_static-x86_64.a: No such file or directory
+/usr/bin/ld: cannot find /home/ben/.local/llvm18/usr/lib/llvm-18/lib/clang/18/lib/linux/libclang_rt.asan-x86_64.a: No such file or directory
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+blood failure: test compiler.str rehome points a copied inline or owned str at its lender's bytes as borrowed returned error std.sys.Nonzero (tag 3), propagated by '?' or 'fail'
+
+  rerun: blood test 'compiler.str rehome points a copied inline or owned str at its lender'\''s bytes as borrowed' --engine native
+compiler.wasm32 ThinLTO demand-driven exports drop allocator on pure scalar add (< 350 B) and record compact trap IDs (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.wasm32 ThinLTO demand-driven exports drop allocator on pure scalar add (< 350 B) and record compact trap IDs (compiler/llvm/llvm_wasm_rt_tests.blood:1273)
+"" == ""
+
+  rerun: blood test 'compiler.wasm32 ThinLTO demand-driven exports drop allocator on pure scalar add (< 350 B) and record compact trap IDs' --engine native
+compiler.wasm32 i128 division, remainder, and arithmetic shift libcalls match BigInt (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.wasm32 i128 division, remainder, and arithmetic shift libcalls match BigInt (compiler/llvm/llvm_wasm_rt_tests.blood:1756)
+"" == ""
+
+  rerun: blood test 'compiler.wasm32 i128 division, remainder, and arithmetic shift libcalls match BigInt' --engine native
+compiler.wasm32 instance latch blocks re-entry after traps and allows balanced host callbacks under ThinLTO (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.wasm32 instance latch blocks re-entry after traps and allows balanced host callbacks under ThinLTO (compiler/llvm/wasm_trap_latch_tests.blood:518)
+"" == ""
+
+  rerun: blood test 'compiler.wasm32 instance latch blocks re-entry after traps and allows balanced host callbacks under ThinLTO' --engine native
+compiler.wasm32 omits internal runtime hooks like blood_rt_profile_exit from exports while preserving native symbol and user blood_rt_ prefix (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.wasm32 omits internal runtime hooks like blood_rt_profile_exit from exports while preserving native symbol and user blood_rt_ prefix (compiler/llvm/llvm_wasm_rt_tests.blood:1496)
+"" == ""
+
+  rerun: blood test 'compiler.wasm32 omits internal runtime hooks like blood_rt_profile_exit from exports while preserving native symbol and user blood_rt_ prefix' --engine native
+compiler.wasm32 runtime delegates arena overflow teardown to arena_release and omits it for arena-free images (depth 0, Direct) native
+  fail cases=1: blood failure: assert failed in blood:compiler.wasm32 runtime delegates arena overflow teardown to arena_release and omits it for arena-free images (compiler/llvm/llvm_wasm_rt_tests.blood:1549)
+"" == ""
+
+  rerun: blood test 'compiler.wasm32 runtime delegates arena overflow teardown to arena_release and omits it for arena-free images' --engine native
+listed=0 picked=133 executed=133 passed=94 failed=39 skipped=0 refused=0

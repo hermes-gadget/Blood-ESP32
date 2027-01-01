@@ -57,11 +57,6 @@ panic dump is the evidence. A tidy abort or message writer is future work.
 
 ## What these images do not prove
 
-- **No heap allocation through Blood yet.** The program allocates nothing: the Xtensa runtime now
-  calls the ESP-IDF heap for `blood_alloc`/`blood_free` and `malloc`, but no Blood container or
-  allocation call has been exercised on the board. A `std.buf` program compiles for `esp32s3` only
-  with `--opt 0` at present: at `--opt 1` or higher esp-clang 21.1.3 crashes in PEI
-  (`Cannot scavenge register` in `blood$std.rt.slab_free`), a backend bug to work around later.
 - **Heap allocation works through `std.buf` (after the Phase F ABI fix).** The first
   `std.buf<i32>` attempt trapped on the first allocation; the cause was the Xtensa frame pointer
   (see below). With the fix, `examples/esp32s3-idf-hello` style probes on the board give
@@ -71,7 +66,9 @@ panic dump is the evidence. A tidy abort or message writer is future work.
   MD5 `187e3639a4bc7cb68b7efb934d9399d8`. Built with `--opt 0` and a compiler-matched std store:
   at `--opt 1` or higher esp-clang 21.1.3 still crashes in PEI (`Cannot scavenge register` in
   `blood$std.rt.slab_free`).
-- **No bounds-trap path, aggregate FFI or floating point.**
+- **No by-value aggregate FFI at the C boundary, and no floating point.** `@export`
+  signatures are scalars and pointers; a `@repr(C)` struct crossing the C boundary is refused at
+  compile time (the Xtensa `CAbi` row is still borrowed SysV64).
 - **Single task only.** Thread-local runtime state is lowered to plain globals for Xtensa, so
   Blood state is process-wide; calling (or being called by) several FreeRTOS tasks has not been
   tested.
@@ -197,9 +194,10 @@ the overflow trap symbol).
 
 ## Limits of this evidence
 
-- Integer arithmetic, loops, a timer callback and a clean software restart only: no heap
-  allocation, no traps exercised, no interrupts beyond the timer, no peripherals or radio code.
-  This is not MeshCore parity evidence.
+- Integer arithmetic, loops, a timer callback, a clean software restart, one `std.buf` heap
+  program and two trap paths (integer overflow, buffer bounds); heap code only at `--opt 0`.
+  No interrupts beyond the timer, no peripherals or radio code, single task only. This is not
+  MeshCore parity evidence.
 
 ## Reproduce
 

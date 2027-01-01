@@ -1,0 +1,6 @@
+Package {
+    name: "coldboot"
+    src: "."
+    entry: "coldboot.main"
+    ffi: Ffi { symbols: ["blood_cb_sum", "blood_cb_fact"] }
+}
