@@ -1,0 +1,10 @@
+
+=== 2027-01-01T14:51:56Z watcher armed; port present=True ===
+
+=== 2027-01-01T14:55:23Z port gone (t=207.81s) ===
+
+=== 2027-01-01T14:55:25Z port back after 1.85s ===
+
+=== 2027-01-01T14:55:25Z capture error: SerialException(13, "could not open port /dev/ttyACM0: [Errno 13] Permission denied: '/dev/ttyACM0'") ===
+
+=== 2027-01-01T14:55:25Z done ===

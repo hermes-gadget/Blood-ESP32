@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.8 — 2027-01-01 (cold power-on boot recorded; heap attempt noted)
+
+- docs/esp32s3-boot.md: cold power-on boot evidence (ESP_RST_POWERON stored in NVS after a hand
+  unplug/replug, printed on the next attach) with the evidence logs; device boot now verified in
+  the support table.
+- docs/esp32s3-boot.md: the first heap attempt (`std.buf`, `--opt 0`) is recorded: it links and
+  flashes but panics on the first allocation through __blood_trap_arena_out_of_memory ->
+  __blood_wasm_record_trap (IllegalInstruction).
+
 ## 0.0.6 — 2027-01-01 (M1 review corrections and recovery evidence)
 
 - docs/recovery.md: fixed the restore command (`write_flash 0x0 board-backup.bin`, no length
