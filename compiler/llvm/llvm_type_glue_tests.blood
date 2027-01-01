@@ -91,27 +91,27 @@ priv fn write_buf_type_glue_in_test(mut out: GlueOut, m: BirModule, mut memo: Em
 
 test "unit_rt_ir emits TLS side-stack { ptr, len, cap, dispose } without overwriting dead header words" {
     let ir = unit_rt_ir(RtInput { target: "x86_64-unknown-linux-gnu", arena_capacity_bytes: 65536, unchecked_bounds: false })?
-    assert ir.contains("@__blood_dead_inline = private thread_local(initialexec) global [64 x { ptr, i64, i64, ptr }] zeroinitializer, align 8")
-    assert ir.contains("@__blood_dead_len = private thread_local(initialexec) global i64 0, align 8")
-    assert ir.contains("@__blood_dead_cap = private thread_local(initialexec) global i64 0, align 8")
-    assert ir.contains("@__blood_clone_head = private thread_local(initialexec) global ptr null, align 8")
-    assert ir.contains("@__blood_clone_len = private thread_local(initialexec) global i64 0, align 8")
-    assert ir.contains("@__blood_clone_cap = private thread_local(initialexec) global i64 0, align 8")
+    assert ir.contains("@__blood_dead_inline = internal thread_local(initialexec) global [64 x { ptr, i64, i64, ptr }] zeroinitializer, align 8")
+    assert ir.contains("@__blood_dead_len = internal thread_local(initialexec) global i64 0, align 8")
+    assert ir.contains("@__blood_dead_cap = internal thread_local(initialexec) global i64 0, align 8")
+    assert ir.contains("@__blood_clone_head = internal thread_local(initialexec) global ptr null, align 8")
+    assert ir.contains("@__blood_clone_len = internal thread_local(initialexec) global i64 0, align 8")
+    assert ir.contains("@__blood_clone_cap = internal thread_local(initialexec) global i64 0, align 8")
     assert ir.contains("@__blood_cloning = private thread_local(initialexec) global i1 false, align 1")
-    assert ir.contains("@__blood_clone_inline = private thread_local(initialexec) global [64 x { ptr, ptr }] zeroinitializer, align 8")
+    assert ir.contains("@__blood_clone_inline = internal thread_local(initialexec) global [64 x { ptr, ptr }] zeroinitializer, align 8")
     let wasi: str = ""
     write_cell_runtime(mut wasi, "internal ", RtMode.Program, LlvmTarget.Wasm32Wasi, 4)
-    assert wasi.contains("@__blood_clone_head = private thread_local global ptr null, align 4")
-    assert wasi.contains("@__blood_clone_len = private thread_local global i64 0, align 8")
-    assert wasi.contains("@__blood_clone_cap = private thread_local global i64 0, align 8")
+    assert wasi.contains("@__blood_clone_head = internal thread_local global ptr null, align 4")
+    assert wasi.contains("@__blood_clone_len = internal thread_local global i64 0, align 8")
+    assert wasi.contains("@__blood_clone_cap = internal thread_local global i64 0, align 8")
     assert wasi.contains("@__blood_cloning = private thread_local global i1 false, align 1")
-    assert wasi.contains("@__blood_clone_inline = private thread_local global [64 x { ptr, ptr }] zeroinitializer, align 4")
+    assert wasi.contains("@__blood_clone_inline = internal thread_local global [64 x { ptr, ptr }] zeroinitializer, align 4")
     assert ir.contains("declare ptr @llvm.threadlocal.address.p0(ptr nonnull) nounwind readnone")
     let sched = extract_ir_fn(ir, "define hidden void @__blood_schedule_drop(")
-    let grow = extract_ir_fn(ir, "define private fastcc ptr @__blood_dead_grow(")
-    let push_slow = extract_ir_fn(ir, "define private fastcc void @__blood_dead_push_slow(")
-    let free_heap = extract_ir_fn(ir, "define private fastcc void @__blood_dead_free_heap(")
-    let drain = extract_ir_fn(ir, "define private fastcc void @__blood_dead_drain(")
+    let grow = extract_ir_fn(ir, "define internal fastcc ptr @__blood_dead_grow(")
+    let push_slow = extract_ir_fn(ir, "define internal fastcc void @__blood_dead_push_slow(")
+    let free_heap = extract_ir_fn(ir, "define internal fastcc void @__blood_dead_free_heap(")
+    let drain = extract_ir_fn(ir, "define internal fastcc void @__blood_dead_drain(")
     assert sched.len > 0 && grow.len > 0 && push_slow.len > 0 && free_heap.len > 0 && drain.len > 0
     assert sched.contains("{ ptr, i64, i64, ptr }")
     assert !sched.contains("store ptr %prev, ptr %hdr")
@@ -135,10 +135,10 @@ test "unit_rt_ir emits TLS side-stack { ptr, len, cap, dispose } without overwri
     assert alloc.contains("%count = load i64, ptr %tls_allocs, align 8")
     assert alloc.contains("store i64 %next_b, ptr %tls_bytes, align 8")
     let clone_sched = extract_ir_fn(ir, "define hidden void @__blood_schedule_clone(")
-    let clone_grow = extract_ir_fn(ir, "define private fastcc ptr @__blood_clone_grow(")
-    let clone_push_slow = extract_ir_fn(ir, "define private fastcc void @__blood_clone_push_slow(")
-    let clone_free_heap = extract_ir_fn(ir, "define private fastcc void @__blood_clone_free_heap(")
-    let clone_drain = extract_ir_fn(ir, "define private fastcc void @__blood_clone_drain(")
+    let clone_grow = extract_ir_fn(ir, "define internal fastcc ptr @__blood_clone_grow(")
+    let clone_push_slow = extract_ir_fn(ir, "define internal fastcc void @__blood_clone_push_slow(")
+    let clone_free_heap = extract_ir_fn(ir, "define internal fastcc void @__blood_clone_free_heap(")
+    let clone_drain = extract_ir_fn(ir, "define internal fastcc void @__blood_clone_drain(")
     assert clone_sched.len > 0 && clone_grow.len > 0 && clone_push_slow.len > 0 && clone_free_heap.len > 0 && clone_drain.len > 0
     assert clone_sched.contains("%busy = load i1, ptr %tls_cloning, align 1")
     assert clone_sched.contains("tail call fastcc void @__blood_clone_drain(ptr nonnull %slot, ptr nonnull %clone_fn)")
@@ -2058,8 +2058,8 @@ test "cell_drop_nonnull_ir, CELL_DROP_INLINE_CAP, and RuntimeCell channel offset
 
     let rt_ir = unit_rt_ir(RtInput { target: "x86_64-unknown-linux-gnu", arena_capacity_bytes: 65536, unchecked_bounds: false })?
     assert rt_ir.contains("; frame copy of its own record: field 0 is the object. Shallow drops (<= 64 entries)\n")
-    assert rt_ir.contains("@__blood_dead_inline = private thread_local(initialexec) global [64 x { ptr, i64, i64, ptr }] zeroinitializer, align 8\n")
-    let grow = extract_ir_fn(rt_ir, "define private fastcc ptr @__blood_dead_grow(")
+    assert rt_ir.contains("@__blood_dead_inline = internal thread_local(initialexec) global [64 x { ptr, i64, i64, ptr }] zeroinitializer, align 8\n")
+    let grow = extract_ir_fn(rt_ir, "define internal fastcc ptr @__blood_dead_grow(")
     assert grow.contains("  %new_cap = select i1 %use_inline, i64 128, i64 %doubled\n")
     let sched = extract_ir_fn(rt_ir, "define hidden void @__blood_schedule_drop(")
     assert sched.contains("  %hi = lshr i64 %dlen, 6\n")
@@ -4895,8 +4895,8 @@ test "cyclic owned buf and Box retain and COW clone 200k-deep trees iteratively 
 
         // Instrument heap-spill entry and allocation balance without changing production linkage.
         let rt_ir = unit_rt_ir(RtInput { target: host_triple, arena_capacity_bytes: 65536, unchecked_bounds: false })?.replace(
-            "define private fastcc void @__blood_clone_push_slow(ptr %slot, ptr %clone_fn) cold noinline #0 {\nentry:\n",
-            "declare ptr @c_rt_malloc(i64) nounwind\ndeclare void @c_rt_free(ptr) nounwind\ndeclare void @c_clone_spill() nounwind\ndefine private fastcc void @__blood_clone_push_slow(ptr %slot, ptr %clone_fn) cold noinline #0 {\nentry:\n  call void @c_clone_spill()\n",
+            "define internal fastcc void @__blood_clone_push_slow(ptr %slot, ptr %clone_fn) cold noinline #0 {\nentry:\n",
+            "declare ptr @c_rt_malloc(i64) nounwind\ndeclare void @c_rt_free(ptr) nounwind\ndeclare void @c_clone_spill() nounwind\ndefine internal fastcc void @__blood_clone_push_slow(ptr %slot, ptr %clone_fn) cold noinline #0 {\nentry:\n  call void @c_clone_spill()\n",
         )
         rt_ir = rt_ir.replace("call ptr @malloc(", "call ptr @c_rt_malloc(")
         rt_ir = rt_ir.replace("call void @free(", "call void @c_rt_free(")

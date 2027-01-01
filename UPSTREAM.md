@@ -37,9 +37,9 @@ read alongside it. Neither is an upstream baseline for pinning.
 
 | Component | Version / revision | Status |
 | --- | --- | --- |
-| Espressif LLVM/Clang (`espressif/llvm-project`) | `esp-22.1.4_20260825` (clang/libs/lld x86_64-linux-gnu, sha256 verified) | downloaded and probed on the build host — see [docs/toolchain-probes.md](docs/toolchain-probes.md); **not pinned** for builds |
-| ESP-IDF (`espressif/esp-idf`) | — | not installed, not pinned |
-| ESP-IDF tools for ESP32-S3 | — | not installed, not pinned |
+| Espressif LLVM/Clang (`espressif/llvm-project`) | `esp-21.1.3_20260408` (the ESP-IDF v6.1.1 clang tool) used for the first boot demo; `esp-22.1.4_20260825` (x86_64-linux-gnu, sha256 verified) probed earlier | esp-clang 21.1.3 used and pinned for the first staticlib + IDF build ([docs/esp32s3-boot.md](docs/esp32s3-boot.md)) |
+| ESP-IDF (`espressif/esp-idf`) | v6.1.1 (clang toolchain) | installed and used for the first boot demo |
+| ESP-IDF tools for ESP32-S3 | GCC `esp-15.2.0_20251204`, esptool 5.7.0 (pip on the Pi host) | installed |
 | Heltec WiFi LoRa 32 V4 board definition (upstream MeshCore `boards/heltec_v4.json`) | MeshCore `0ec90837…` | recorded in MeshBlood |
 
 Licences: ESP-IDF is Apache-2.0; the espressif/llvm-project fork carries the LLVM project licence
@@ -55,8 +55,10 @@ reproduces Blood's MIT text and links the Espressif licence texts rather than co
 
 ## Known limitations at baseline
 
-- No ESP32/Xtensa target in the pinned Blood compiler; no Blood-ESP32 compiler changes exist yet.
-- An esp-clang 22.1.4 distribution has been downloaded, verified and probed (see
-  [docs/toolchain-probes.md](docs/toolchain-probes.md)); no ESP-IDF install exists and no Espressif
-  component is pinned for builds.
-- No firmware has been built or booted.
+- Upstream Blood has no ESP32/Xtensa target; Blood-ESP32 adds the `esp32s3` target (Phase A +
+  Phase C changes on this branch).
+- ESP-IDF v6.1.1 with esp-clang 21.1.3 is installed and used for the first boot demo
+  ([docs/esp32s3-boot.md](docs/esp32s3-boot.md)); the pin is to that toolchain, not to a Blood-ESP32
+  release.
+- Three tiny Blood programs boot on a Heltec WiFi LoRa 32 V4; no MeshCore translation, peripheral
+  or radio code exists yet.

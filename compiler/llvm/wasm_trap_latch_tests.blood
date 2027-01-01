@@ -169,7 +169,7 @@ priv fn wtl_harness_ir(triple: str, alloc_exports: WtlAllocExports, cstr: WtlCst
     s.push("define i32 @read_runs() \"wasm-export-name\"=\"read_runs\" #0 {\nentry:\n  %v = load volatile i32, ptr @g_runs, align 4\n  ret i32 %v\n}\n\n")
     s.push("define i32 @read_cstr_calls() \"wasm-export-name\"=\"read_cstr_calls\" #0 {\nentry:\n  %v = load volatile i32, ptr @g_cstr_calls, align 4\n  ret i32 %v\n}\n\n")
     s.push("define i32 @read_latch() \"wasm-export-name\"=\"read_latch\" #0 {\nentry:\n  %v = load volatile i32, ptr @__blood_wasm_latch, align 4\n  ret i32 %v\n}\n\n")
-    s.push("define private fastcc i8 @on_job_ok(ptr %ep) noinline #0 {\nentry:\n  %lv = load volatile i32, ptr @__blood_wasm_latch, align 4\n  store volatile i32 %lv, ptr @g_job_latch, align 4\n  ret i8 0\n}\n\n")
+    s.push("define internal fastcc i8 @on_job_ok(ptr %ep) noinline #0 {\nentry:\n  %lv = load volatile i32, ptr @__blood_wasm_latch, align 4\n  store volatile i32 %lv, ptr @g_job_latch, align 4\n  ret i8 0\n}\n\n")
     s.push("define private fastcc i8 @on_job_ovf(ptr %ep) noinline #0 {\nentry:\n  %r = call i32 @rec(i32 1000000)\n  store volatile i32 %r, ptr @g_n, align 4\n  ret i8 0\n}\n\n")
     s.push("define i32 @exp_run_job_ok() \"wasm-export-name\"=\"exp_run_job_ok\" #0 {\nentry:\n  %f = alloca [$EXPORT_FRAME_WORDS x i64], align 8\n  call void @__blood_export_enter(ptr %f, ptr null, i64 0)\n  %jfp = ptrtoint ptr @on_job_ok to i32\n  %jfp64 = zext i32 %jfp to i64\n  %jep64 = add i64 0, 0\n")
     s.push(run_job_ir)

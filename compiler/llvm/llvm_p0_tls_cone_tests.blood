@@ -89,17 +89,17 @@ test "runtime TLS globals use initial-exec for program and host-export images on
     }
     let prog_rt = unit_rt_ir(test_rt_input())?
     assert prog_rt.contains("@__blood_arena_base = hidden thread_local(initialexec) global ptr null, align 8")
-    assert prog_rt.contains("@__blood_dead_len = private thread_local(initialexec) global i64 0, align 8")
+    assert prog_rt.contains("@__blood_dead_len = internal thread_local(initialexec) global i64 0, align 8")
     assert prog_rt.contains("@__blood_altstack_ready = private thread_local(initialexec) global i8 0, align 1")
     let host_in = test_rt_input()
     host_in.mode = RtMode.HostExport
     let host_rt = unit_rt_ir(host_in)?
-    assert host_rt.contains("@__blood_dead_len = private thread_local(initialexec) global i64 0, align 8")
+    assert host_rt.contains("@__blood_dead_len = internal thread_local(initialexec) global i64 0, align 8")
     assert host_rt.contains("@__blood_altstack_ready = private thread_local(initialexec) global i8 0, align 1")
     let lib_input = RtInput { target: "x86_64-unknown-linux-gnu", arena_capacity_bytes: 65536, unchecked_bounds: false, mode: RtMode.Library }
     let lib_rt = unit_rt_ir(lib_input)?
     assert lib_rt.contains("@__blood_arena_base = hidden thread_local global ptr null, align 8")
-    assert lib_rt.contains("@__blood_dead_len = private thread_local global i64 0, align 8")
+    assert lib_rt.contains("@__blood_dead_len = internal thread_local global i64 0, align 8")
     assert lib_rt.contains("@__blood_export_jmp = hidden thread_local global ptr null, align 8")
     assert !lib_rt.contains("thread_local(initialexec)")
 }

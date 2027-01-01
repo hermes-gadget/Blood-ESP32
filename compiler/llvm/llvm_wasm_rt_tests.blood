@@ -621,8 +621,8 @@ test "freestanding wasm32 runtime satisfies every RT_SIGS row and rejects invali
     assert on_demand_ir.contains("define hidden void @__blood_trap_integer_overflow_id(i32 %fn_id, i32 %expr_id)")
     assert on_demand_ir.contains("%hi = icmp uge i32 %need, -2147483648")
     assert !on_demand_ir.contains("%hi = icmp ugt i32 %need, -2147483648")
-    assert on_demand_ir.contains("@__blood_wasm_fl_bmap = private global i32 0, align 4")
-    assert on_demand_ir.contains("@__blood_wasm_top_free = private global i32 0, align 4")
+    assert on_demand_ir.contains("@__blood_wasm_fl_bmap = internal global i32 0, align 4")
+    assert on_demand_ir.contains("@__blood_wasm_top_free = internal global i32 0, align 4")
     assert on_demand_ir.contains("declare i32 @llvm.cttz.i32(i32, i1 immarg) nounwind readnone")
     let p_realloc = std.text.find(on_demand_ir, "define hidden ptr @realloc(ptr %p, i32 %bytes) #0")?
     let p_max = std.text.find(on_demand_ir, "chk_max:\n  %too_big = icmp uge i32 %bytes, 2147483632\n  br i1 %too_big, label %oom, label %chk_fit\n")?
@@ -1323,9 +1323,9 @@ test "wasm32 runtime clamps zero-size cell allocations to 1 byte and retires the
     assert drop.contains("%null = icmp eq ptr %h, null\n  br i1 %null, label %done, label %free")
     assert !drop.contains("load atomic") && !drop.contains("atomicrmw") && !drop.contains("fence")
     assert !rt_ir.contains("__blood_wasm_reset_clone_stack") && !rt_ir.contains("__blood_clone_heap_free")
-    let rec_id = wasm_rt_fn(rt_ir, "define private void @__blood_wasm_record_trap_id(")
+    let rec_id = wasm_rt_fn(rt_ir, "define internal void @__blood_wasm_record_trap_id(")
     assert rec_id.contains("  $WASM_LATCH_RETIRE_IR\n  call void @llvm.trap()")
-    let rec_trap = wasm_rt_fn(rt_ir, "define private void @__blood_wasm_record_trap(")
+    let rec_trap = wasm_rt_fn(rt_ir, "define internal void @__blood_wasm_record_trap(")
     assert rec_trap.contains("  $WASM_LATCH_RETIRE_IR\n  call void @llvm.trap()")
     let wasi_ir = unit_rt_ir(RtInput { target: "wasm32-wasip1", arena_capacity_bytes: 65536, unchecked_bounds: false, mode: RtMode.Program })?
     let lj = wasm_rt_fn(wasi_ir, "define weak void @_longjmp(")
@@ -1624,10 +1624,10 @@ test "freestanding TLS globals use rt_tls_model across targets and modes" {
     let pages = wasm_linear_memory_page_source()
     let def_alloc: str = ""
     push_freestanding_alloc_globals(mut def_alloc, pages)
-    assert def_alloc.contains("@__blood_wasm_errno = private thread_local global i32 0, align 4\n")
+    assert def_alloc.contains("@__blood_wasm_errno = internal thread_local global i32 0, align 4\n")
     let ie_alloc: str = ""
     push_freestanding_alloc_globals(mut ie_alloc, pages, "thread_local(initialexec)")
-    assert ie_alloc.contains("@__blood_wasm_errno = private thread_local(initialexec) global i32 0, align 4\n")
+    assert ie_alloc.contains("@__blood_wasm_errno = internal thread_local(initialexec) global i32 0, align 4\n")
 
     for (target, mode, want_tls) in [
         (LlvmTarget.X86_64Linux, RtMode.Program, "thread_local(initialexec)"),
@@ -1656,16 +1656,16 @@ test "freestanding TLS globals use rt_tls_model across targets and modes" {
         assert ir.contains("@__blood_export_err = ${link}${want_tls} global [${EXPORT_ERR_BYTES} x i8] zeroinitializer, align 16\n")
         assert ir.contains("@__blood_export_jmp = ${link}${want_tls} global ptr null, align 8\n")
         assert ir.contains("@$STEPS_LEFT_GLOBAL = ${link}${want_tls} global i64 -1, align 8\n\n")
-        assert ir.contains("@__blood_wasm_errno = private ${want_tls} global i32 0, align 4\n")
+        assert ir.contains("@__blood_wasm_errno = internal ${want_tls} global i32 0, align 4\n")
         assert ir.contains("@__blood_dead_head = ${link}${want_tls} global ptr null, align 8\n")
-        assert ir.contains("@__blood_dead_len = private ${want_tls} global i64 0, align 8\n")
-        assert ir.contains("@__blood_dead_cap = private ${want_tls} global i64 0, align 8\n")
-        assert ir.contains("@__blood_dead_inline = private ${want_tls} global [${CELL_DROP_INLINE_CAP} x { [3 x i64], ptr }] zeroinitializer, align 8\n")
+        assert ir.contains("@__blood_dead_len = internal ${want_tls} global i64 0, align 8\n")
+        assert ir.contains("@__blood_dead_cap = internal ${want_tls} global i64 0, align 8\n")
+        assert ir.contains("@__blood_dead_inline = internal ${want_tls} global [${CELL_DROP_INLINE_CAP} x { [3 x i64], ptr }] zeroinitializer, align 8\n")
         assert ir.contains("@__blood_draining = ${link}${want_tls} global i1 false, align 1\n")
-        let clone_stack = "@__blood_clone_head = private ${want_tls} global ptr null, align 4\n"
-        clone_stack.push("@__blood_clone_len = private ${want_tls} global i64 0, align 8\n")
-        clone_stack.push("@__blood_clone_cap = private ${want_tls} global i64 0, align 8\n")
-        clone_stack.push("@__blood_clone_inline = private ${want_tls} global [${CELL_DROP_INLINE_CAP} x { ptr, ptr }] zeroinitializer, align 4\n")
+        let clone_stack = "@__blood_clone_head = internal ${want_tls} global ptr null, align 4\n"
+        clone_stack.push("@__blood_clone_len = internal ${want_tls} global i64 0, align 8\n")
+        clone_stack.push("@__blood_clone_cap = internal ${want_tls} global i64 0, align 8\n")
+        clone_stack.push("@__blood_clone_inline = internal ${want_tls} global [${CELL_DROP_INLINE_CAP} x { ptr, ptr }] zeroinitializer, align 4\n")
         clone_stack.push("@__blood_cloning = private ${want_tls} global i1 false, align 1\n")
         assert ir.contains(clone_stack)
         assert ir.contains("@__blood_export_frame = ${link}${want_tls} global ptr null, align 8\n")

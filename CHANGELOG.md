@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.0.5 — 2027-01-01 (Phase A–C: esp32s3 target and first boot)
+
+- compiler: new `esp32s3` target (`LlvmTarget.XtensaEsp32S3`, CLI spelling `esp32s3`, triple
+  `xtensa-esp-unknown-elf`, datalayout `e-m:e-p:32:32-v1:8:8-i64:64-i128:128-n32`, default
+  `-mcpu=esp32s3`), a 19th `TARGET_PROFILES` row, target-neutral arms across the compiler, a
+  minimal 64 KiB `.bss` freestanding page source and tests.
+- compiler: the freestanding runtime emits `internal` linkage instead of `private` (LLVM's Xtensa
+  backend mis-prints `.L`-prefixed private symbols in literal-pool/TPOFF relocations);
+  `cdylib_firewall` and `thread_exit_attach` are off for freestanding targets.
+- [docs/esp32s3-boot.md](docs/esp32s3-boot.md) and `docs/evidence/`: three tiny Blood programs
+  built as a static library with esp-clang 21.1.3, linked into an ESP-IDF v6.1.1 app, flashed and
+  booted on a Heltec WiFi LoRa 32 V4, printing 42, 5050 and 3628800 over USB serial.
+- `examples/esp32s3-idf-hello`: the minimal example project (C `app_main` shim calling the Blood
+  export `blood_main`).
+
 ## 0.0.4 — 2027-01-01 (RF wording correction)
 
 - `docs/platform-support.md`: the Heltec row no longer says "radio disabled by default"; it states
