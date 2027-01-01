@@ -68,9 +68,11 @@ panic dump is the evidence. A tidy abort or message writer is future work.
   completed example project (its own C shim and CMake files) and run again on the board:
   `blood_heap_demo.bin`, 236,784 bytes, MD5 `d4db68f5828f3dea3e3e3256cc9d6ca8`, same
   `blood_heap_sum(50) = 1225` — [heap-demo-example.log](evidence/heap-demo-example.log).
-- **No by-value aggregate FFI at the C boundary, and no floating point.** `@export`
-  signatures are scalars and pointers; a `@repr(C)` struct crossing the C boundary is refused at
-  compile time (the Xtensa `CAbi` row is still borrowed SysV64).
+- **No verified by-value aggregate FFI and no floating point.** The `@export` signatures
+  exercised here are scalars and pointers. A `@repr(C)` record export does compile — the Xtensa
+  `CAbi` row is borrowed from SysV64 — but its register/stack classification has not been
+  checked against the ESP32-S3 C ABI on the board, so by-value records at the C boundary are
+  unsupported. This is narrow integer-boundary feasibility, not general ABI support.
 - **Single task only.** Thread-local runtime state is lowered to plain globals for Xtensa, so
   Blood state is process-wide; calling (or being called by) several FreeRTOS tasks has not been
   tested.
