@@ -3,12 +3,10 @@
 Date: 2027-01-01 UTC. Scope: Blood source compiled to a static library, linked into an ESP-IDF
 application, flashed over USB and run on the physical board.
 
-**This is reset boot evidence, not cold power-on evidence.** Every capture begins with
-`rst:0x15 (USB_UART_CHIP_RESET)`, the reset the ROM performs when esptool pulses DTR/RTS (or when
-the capture script does). A power-on (`rst:0x1`) capture is still outstanding: the board's USB port
-cannot be power-cycled on its own (it shares a hub port with other devices), so it needs a hand
-power-cycle. The support table therefore does not record device boot as verified yet
-([docs/platform-support.md](platform-support.md)).
+**Boot types recorded.** Most captures begin with `rst:0x15 (USB_UART_CHIP_RESET)`, the reset the
+ROM performs when esptool pulses DTR/RTS (or when the capture script does). A **cold power-on
+boot** was also recorded on 2027-01-01 by a hand unplug/replug of the board — see
+[Cold power-on boot](#cold-power-on-boot) below.
 
 ## What is verified
 
@@ -57,7 +55,6 @@ second-boot path.
   record path is not valid on this target and/or the cell allocator's `malloc` returns null here;
   both need fixing before a heap demo can be recorded.
 - **No bounds-trap path, aggregate FFI or floating point.**
-- **No cold power-on boot** (see above).
 - **Single task only.** Thread-local runtime state is lowered to plain globals for Xtensa, so
   Blood state is process-wide; calling (or being called by) several FreeRTOS tasks has not been
   tested.
@@ -65,6 +62,38 @@ second-boot path.
   ([link-map check](evidence/link-map-rf-check.log)); the RF policy still applies in full.
 - **The exact RF front-end variant of the board is not confirmed**; the demo images never touch
   the radio, so nothing here depends on it ([device identity](evidence/device-identity.log)).
+
+## Cold power-on boot
+
+The board's USB port is on a shared hub that cannot be switched, so a cold boot needs a hand
+unplug/replug. A boots-at-power-up capture cannot rely on the serial port being open at that
+instant (the USB device re-enumerates only after the chip has already started). Instead a variant
+of the demo shim ([docs/evidence/coldboot-shim.c.txt](evidence/coldboot-shim.c.txt)) records
+`esp_reset_reason()` in NVS at every boot and prints the previous boot's stored reason; the Blood
+library is the same `libblood.a` built from `examples/esp32s3-idf-hello`.
+
+Sequence on 2027-01-01:
+
+1. The board was unplugged and replugged by hand at 14:55 UTC. The Pi's kernel logged
+   `USB disconnect` then re-enumeration about 2 s later, and the watcher measured 1.85 s between
+   the node vanishing and returning ([coldboot-poweron.log](evidence/coldboot-poweron.log),
+   [usb-powercycle-dmesg.log](evidence/usb-powercycle-dmesg.log)).
+2. The firmware started from that power-on, printed its boot line, ran `blood_sum(100)` and
+   `blood_fact(10)` and stored the reason in NVS.
+3. On the next attach (a reset the capture script performs), the console printed:
+
+   ```
+   this boot reset reason: 11 (OTHER)
+   previous boot reset reason: 1 (POWERON)
+   blood_sum(100) = 5050
+   blood_fact(10) = 3628800
+   ```
+
+   ([coldboot-2.log](evidence/coldboot-2.log)). `1` is `ESP_RST_POWERON`: the boot in step 2 was a
+   genuine cold power-on, not a USB/DTR reset.
+
+So the board now has: cold power-on boot, DTR/RTS reset boots, runtime-argument loops, a timer
+callback and a software-triggered second boot — all running Blood exports.
 
 ## Toolchain and pins
 
@@ -141,7 +170,6 @@ the overflow trap symbol).
 - Integer arithmetic, loops, a timer callback and a clean software restart only: no heap
   allocation, no traps exercised, no interrupts beyond the timer, no peripherals or radio code.
   This is not MeshCore parity evidence.
-- Cold-start repeatability (power-on boot) is not yet demonstrated.
 
 ## Reproduce
 
