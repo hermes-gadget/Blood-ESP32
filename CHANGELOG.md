@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.11 — 2027-01-01 (trap/error-path evidence on the board)
+
+- docs/esp32s3-boot.md: integer-overflow trap (`@overflow(trap)`) and `std.buf` bounds trap both
+  reach LLVM's trap and ESP-IDF's IllegalInstruction panic with a backtrace; logs in
+  docs/evidence/trap-overflow.log and trap-bounds.log.
+
 ## 0.0.10 — 2027-01-01 (Phase F: no Xtensa frame pointer — multi-word ABI fixed, heap works)
 
 - compiler: Xtensa unit and freestanding-runtime attribute groups emit `"frame-pointer"="none"`;
