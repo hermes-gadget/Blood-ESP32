@@ -756,8 +756,10 @@ pub fn TargetSpec.profile(s: TargetSpec) -> TargetProfile {
         // SysV64 (6 integer argument words, like a2..a7); `c_abi_ptr` and `c_aggregate_abi_with`
         // then fail closed at the 4-byte pointer width for any by-value record (v1 exports
         // scalars and pointers only). `Unknown` is the freestanding OS; Phase E gives it a Bare OS.
+        // Freestanding firmware omits the `.blood_blame` section: ESP-IDF's linker script rejects
+        // unplaced orphan sections and has no rule for it (wasm32 freestanding omits it too).
         .Xtensa =>
-            (.Unknown, .SysV64, .SignZeroExt, .ZeroExt, .ElfComdat, .DotBloodBlame),
+            (.Unknown, .SysV64, .SignZeroExt, .ZeroExt, .ElfComdat, .Omitted),
     }
     TargetProfile {
         target: s.llvm_target(), arch, os, ptr_width, c_abi, c_narrow_int_ext, c_bool_ext,

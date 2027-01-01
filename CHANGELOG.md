@@ -13,6 +13,23 @@
   backup-restore.log; `.github/workflows/host-checks.yml` (seed download + Xtensa checks).
 - README/UPSTREAM consume statements reconciled with the MeshBlood pin.
 
+## 0.0.7 — 2027-01-01 (Phase D: non-trivial ESP32 exports link and run on the board)
+
+- compiler: freestanding Xtensa IR lowers `thread_local` runtime globals to plain globals and
+  `@llvm.threadlocal.address.p0` calls to `getelementptr` (`lower_untls_ir`), removing undefined
+  `__blood_*@TPOFF` references from non-trivial `@export` wrappers.
+- compiler: the Xtensa freestanding runtime skips the bundled mini-libc and static-arena heap, so
+  `libblood.a` uses ESP-IDF's newlib/heap/pthread and no longer collides on `malloc`, `memcpy`,
+  `printf`, `pthread_*`, etc.; `blood_alloc`/`blood_free` forward to that heap.
+- compiler: Xtensa omits the `.blood_blame` section so ESP-IDF's linker script has no unplaced
+  orphan section for checked-arithmetic exports.
+- compiler: the closure/drop stack helpers in the shared runtime also use `internal` linkage
+  instead of `private`, matching the Phase C change for freestanding emitters.
+- tests: `llvm_xtensa_rt_tests` covers the platform-libc runtime and TLS lowering; four Phase C
+  `@__blood_cloning = private` expectations now expect `internal`.- verified on the board (Heltec V4, USB-Serial/JTAG console after a chip reset): `blood_sum(100) =
+  5050` and `blood_fact(10) = 3628800` from runtime arguments and loops, three periodic timer ticks
+  (`blood_tick_scale = 8/15/22`), then `esp_restart()` and the clean second boot.
+
 ## 0.0.5 — 2027-01-01 (Phase A–C: esp32s3 target and first boot)
 
 - compiler: new `esp32s3` target (`LlvmTarget.XtensaEsp32S3`, CLI spelling `esp32s3`, triple

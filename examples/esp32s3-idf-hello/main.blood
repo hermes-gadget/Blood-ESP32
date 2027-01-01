@@ -1,10 +1,36 @@
-/// The Blood half of the ESP32-S3 hello example: exports `blood_main`, which the
-/// ESP-IDF `app_main` shim in main/main.c calls and prints.
+/// The Blood half of the ESP32-S3 demo: exports the ESP-IDF shim (main/main.c) calls.
+/// The shim owns the platform calls (periodic esp_timer callback, esp_restart); Blood does
+/// the arithmetic and is invoked from the timer callback.
 namespace hello
 
-@export("blood_main")
-pub fn blood_main() -> i32 {
-    return 42
+/// Sum 1..n with a while loop (n is a runtime argument, not a constant).
+@export("blood_sum")
+pub fn blood_sum(n: i32) -> i32 {
+    let i: i32 = 1
+    let total: i32 = 0
+    while i <= n {
+        total += i
+        i += 1
+    }
+    total
+}
+
+/// n! with a while loop.
+@export("blood_fact")
+pub fn blood_fact(n: i32) -> i32 {
+    let f: i32 = 1
+    let i: i32 = 2
+    while i <= n {
+        f *= i
+        i += 1
+    }
+    f
+}
+
+/// Called from the periodic timer callback once per tick.
+@export("blood_tick_scale")
+pub fn blood_tick_scale(t: i32) -> i32 {
+    t * 7 + 1
 }
 
 pub fn main() -> u8 { 0u8 }

@@ -7,6 +7,13 @@
 namespace compiler;
 
 /// Emit the self-contained freestanding ESP32-S3 runtime IR (`rt.ll`).
+///
+/// ESP-IDF supplies the C runtime (newlib `malloc`/`free`/`posix_memalign`, string and stdio
+/// functions, pthread) and `-lm`/`clang_rt.builtins`, so the Xtensa runtime keeps only Blood's
+/// runtime state/helpers; [[freestanding_rt_ir]] skips the bundled mini-libc and static-arena
+/// allocator for this target. The IR has no thread-local storage either: [[lower_untls_ir]] lowers
+/// the runtime's shared `thread_local` globals to plain state globals (the firmware is one task
+/// group and the Xtensa backend leaves `@TPOFF` references to undefined symbols).
 pub fn RtInput.emit_xtensa_rt_ir(rt: RtInput) -> str fails { BodyGap } {
     if rt.mode is RtMode.Shared {
         fail BodyGap { reason: "shared runtime is supplied by the host" }
@@ -17,10 +24,13 @@ pub fn RtInput.emit_xtensa_rt_ir(rt: RtInput) -> str fails { BodyGap } {
     {
         fail BodyGap { reason: "freestanding Xtensa runtime requires esp32s3, got ${rt.target}" }
     }
-    freestanding_rt_ir(rt, LlvmTarget.XtensaEsp32S3, xtensa_static_page_source())?
+    let ir = freestanding_rt_ir(rt, LlvmTarget.XtensaEsp32S3, xtensa_static_page_source())?
+    lower_untls_ir(LlvmTarget.XtensaEsp32S3, ir)
 }
 
 /// Bytes reserved for Blood's heap in the static `.bss` arena (64 KiB, one ESP32-S3 SRAM slice).
+/// The Xtensa runtime skips its bundled allocator and uses the ESP-IDF heap instead, so this page
+/// source is no longer emitted into `rt.ll`; it stays as the shared freestanding interface value.
 priv const XTENSA_HEAP_BYTES: u64 = 65536
 
 /// Static-image page source: the heap starts at the zeroed `@__blood_xtensa_heap` arena and

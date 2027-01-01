@@ -2,5 +2,5 @@ Package {
     name: "hello"
     src: "."
     entry: "hello.main"
-    ffi: Ffi { symbols: ["blood_main"] }
+    ffi: Ffi { symbols: ["blood_sum", "blood_fact", "blood_tick_scale"] }
 }

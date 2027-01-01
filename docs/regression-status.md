@@ -5,30 +5,27 @@ compiler `/home/ben/meshblood-work/toolchains/blood-0.0.29/blood`.
 
 ## Compiler bootstrap
 
-    blood build --dev blood.drive.main -o /tmp/blood-phase-c
+    blood build --dev blood.drive.main -o /tmp/blood-phase-d
 
 `ok: built blood.drive.main` (about 2 minutes). That binary is the Blood-ESP32 compiler used for
 every `--target esp32s3` command in this repository.
 
-## Test suites at Phase C (`04de073`)
+## Test suites at Phase D (this commit)
 
     blood test compiler/llvm/llvm_wasm_rt_tests.blood compiler/llvm/llvm_xtensa_rt_tests.blood \
       compiler/llvm/llvm_unit_rt_tests.blood compiler/llvm/llvm_type_glue_tests.blood \
       compiler/llvm/freestanding_tests.blood compiler/llvm/llvm_p0_tls_cone_tests.blood \
       compiler/llvm/wasm_trap_latch_tests.blood
 
-Result: `picked=131 executed=131 passed=88 failed=43 skipped=0 refused=0`.
+Result: `picked=133 executed=133 passed=94 failed=39 skipped=0 refused=0`.
 
-The 43 failures fall into two classes, both in test expectations:
-
-- 39 tests stop at `assert cc != ""` after `ir_judge_cc()` returns `""`: this host has clang 18.1.3
-  and the helper needs LLVM >= 23. Environment-only, unrelated to the port.
-- 4 tests still expect the Phase-C-renamed linkage: `@__blood_cloning = private ...` should now be
-  `internal` (`llvm_unit_rt_tests.blood:26`, `llvm_type_glue_tests.blood:100` and `:2063`,
-  `llvm_wasm_rt_tests.blood:1670`). Fixed in the next compiler change.
+All 39 failures are host-environment: 38 stop at `assert cc != ""` because `ir_judge_cc()` returns
+`""` with host clang 18.1.3 (`LLVM >= 23` needed), and 1 fails to find the host ASan runtime
+(`libclang_rt.asan_static-x86_64.a`). The four stale `@__blood_cloning = private` expectations and
+the Xtensa tests were fixed in this change.
 
     blood test compiler/llvm/llvm_xtensa_rt_tests.blood
-    ok listed=0 picked=3 executed=3 passed=3 failed=0
+    ok listed=0 picked=5 executed=5 passed=5 failed=0
 
 ## Wasm regression
 
@@ -36,8 +33,12 @@ The 43 failures fall into two classes, both in test expectations:
 
 still emits `target triple = "wasm32-unknown-unknown"` with the wasm datalayout (Phase A run).
 
+## CI
+
+`.github/workflows/host-checks.yml` downloads the pinned seed compiler, checks the Xtensa target
+files and runs `llvm_xtensa_rt_tests.blood` on every push and pull request.
+
 ## Not yet available
 
-- A CI workflow for this fork.
 - A clean-checkout smoke script that a fresh user can run end to end (see docs/esp32s3-boot.md and
   examples/esp32s3-idf-hello/README.md for the manual steps).

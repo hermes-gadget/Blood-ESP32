@@ -953,6 +953,75 @@ pub fn target_header(target: LlvmTarget, triple: str) -> str {
     out
 }
 
+/// Whether `target` has no ELF TLS runtime for a static firmware image. The Xtensa ESP32-S3
+/// freestanding backend lowers `thread_local` globals to `@TPOFF` references to undefined
+/// `__blood_*@TPOFF` symbols, and an ESP-IDF app has no TLS block for a Blood archive. For this
+/// target only, [[lower_untls_ir]] lowers compiler-generated thread-locals to plain globals.
+pub fn target_lowers_tls_to_globals(target: LlvmTarget) -> bool {
+    target is LlvmTarget.XtensaEsp32S3
+}
+
+/// Lower every compiler-emitted `thread_local` global and `@llvm.threadlocal.address.p0` call in
+/// `ir` to a plain global and a `getelementptr` address for targets without a TLS runtime.
+///
+/// Only global declaration/definition lines (which carry ` global `) lose their `thread_local`
+/// storage marker, and only instruction lines are rewritten for the intrinsic, so string constants
+/// and other IR text are left byte-for-byte unchanged. Non-Xtensa targets return `ir` unchanged.
+pub fn lower_untls_ir(target: LlvmTarget, ir: str) -> str {
+    if !target_lowers_tls_to_globals(target) { return ir.clone() }
+    if !ir.contains("thread_local") && !ir.contains("@llvm.threadlocal.address.p0") { return ir.clone() }
+    let out = str_cap_seed(ir.len, "")
+    let start: u64 = 0
+    let i: u64 = 0
+    while i < ir.len {
+        if ir.byte(i) == 10u8 {
+            push_untls_line(mut out, ir[start..i])
+            out.push("\n")
+            start = i + 1u64
+        }
+        i += 1u64
+    }
+    if start < ir.len { push_untls_line(mut out, ir[start..ir.len()]) }
+    out
+}
+
+priv const LLVM_TLS_ADDR_CALL: str = "call ptr @llvm.threadlocal.address.p0(ptr "
+
+priv fn push_untls_line(mut out: str, line: str) {
+    if line.contains("thread_local") && line.contains(" global ") {
+        out.push(std.text.replace(std.text.replace(line, "thread_local(initialexec) ", ""), "thread_local ", ""))
+        return
+    }
+    if line.contains(LLVM_TLS_ADDR_CALL) && !line.contains(" constant [") {
+        push_untls_calls(mut out, line)
+        return
+    }
+    out.push(line)
+}
+
+/// Rewrite every `call ptr @llvm.threadlocal.address.p0(ptr @sym)` on `line` to
+/// `getelementptr inbounds i8, ptr @sym, i32 0`, keeping the rest of the instruction text.
+priv fn push_untls_calls(mut out: str, line: str) {
+    let rest: u64 = 0
+    while rest < line.len {
+        let hit = (try std.text.find(line[rest..line.len], LLVM_TLS_ADDR_CALL)).ok()
+        if hit is Option.Some(rel) {
+            let at = rest + rel
+            let sym_start = at + LLVM_TLS_ADDR_CALL.len
+            let close_opt = (try std.text.find(line[sym_start..line.len], ")")).ok()
+            if close_opt is Option.Some(crel) {
+                let close = sym_start + crel
+                out.push(line[rest..at])
+                out.push("getelementptr inbounds i8, ptr ")
+                out.push(line[sym_start..close])
+                out.push(", i32 0")
+                rest = close + 1u64
+            } else { break }
+        } else { break }
+    }
+    out.push(line[rest..line.len])
+}
+
 @inline
 priv fn shard_tag_key(tag: u64, rkeys: [str], fkeys: [str], gkeys: [str]) -> view str {
     let kind = tag & 3u64
@@ -1006,7 +1075,7 @@ pub fn shard_finish(assembly: ShardAssembly, cfg: ShardConfig) -> str fails { Bo
         out.push("}\n")
     }
     if module_flags_line.len() > 0 { out.push(module_flags_line) }
-    out
+    if target_lowers_tls_to_globals(target) { lower_untls_ir(target, out) } else { out }
 }
 
 /// Starting metadata node ID for ELF `PIC Level` / `PIE Level` module flags (kept clear of
