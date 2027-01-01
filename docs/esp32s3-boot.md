@@ -40,6 +40,21 @@ So `sum` and `fact` now run their loops on the MCU from runtime arguments, a tim
 callback calls into Blood, and a controlled software restart reboots the chip into the app's
 second-boot path.
 
+## Trap behaviour (error paths)
+
+Two error paths were exercised on the board (both end in LLVM's `llvm.trap()` → the Xtensa
+`ill` instruction, which ESP-IDF reports as `Guru Meditation Error: Core 0 panic'ed
+(IllegalInstruction)` with a register dump and backtrace, then reboots; the same firmware traps
+again, so the console shows the boot/panic loop):
+
+- **Integer overflow:** `@overflow(trap)` on `2147483647i32 + 1` traps — log
+  [docs/evidence/trap-overflow.log](evidence/trap-overflow.log).
+- **Bounds:** `std.buf.get(5u64)` on a one-element `std.buf<i32>` traps `bounds_check` — log
+  [docs/evidence/trap-bounds.log](evidence/trap-bounds.log).
+
+Traps are not turned into a printable message on this target yet (no trap-message writer); the
+panic dump is the evidence. A tidy abort or message writer is future work.
+
 ## What these images do not prove
 
 - **No heap allocation through Blood yet.** The program allocates nothing: the Xtensa runtime now
