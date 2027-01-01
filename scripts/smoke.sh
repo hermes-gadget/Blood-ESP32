@@ -54,7 +54,7 @@ if [ "$SUITE_RC" -ne 0 ]; then
     FAILED=$(printf '%s\n' "$SUITE_SUMMARY" | sed -n 's/.*failed=\([0-9][0-9]*\).*/\1/p')
     # The only accepted failures are the two host-environment classes documented in
     # docs/regression-status.md: a missing clang ("" == "" cc gate) and the missing ASan runtime.
-    HOSTENV=$(grep -A1 '^  fail cases=' "$SUITE_LOG" | grep -c -E '^"" == ""$|libclang_rt\.asan' || true)
+    HOSTENV=$(awk '/^  fail cases=/{getline nxt; print nxt}' "$SUITE_LOG" | grep -c -E '^"" == ""$|libclang_rt\.asan' || true)
     if [ -z "$PASSED" ] || [ -z "$FAILED" ] || [ "$PASSED" -lt 94 ] || [ "$FAILED" -gt 39 ] || [ "$HOSTENV" -lt "$FAILED" ]; then
         echo "smoke: host suite regressed (rc=$SUITE_RC; $SUITE_SUMMARY)" >&2
         exit 1

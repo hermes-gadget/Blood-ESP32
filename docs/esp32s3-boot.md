@@ -114,8 +114,30 @@ Sequence on 2027-01-01 (compiler built from `6cad219c3`; app image `blood_coldbo
 
 Both POWERON records carry the results and the completion marker the shim writes only after the
 Blood calls return, with a valid CRC — the two cold power-on boots ran the Blood computations to
-completion. (An earlier, weaker version of this test stored only the reset reason before calling
-Blood and could not show that the cold boot's own results existed; it was replaced by this one.)
+completion.
+
+Repeated from the clean commit `72a87e027` (app version `v0.0.28-1029-g72a87e027`, image
+256,544 bytes, MD5 `5b9ee62da9e74d8cd579508fb430eba8`), which also resets an invalid stored log
+instead of indexing it and whose `main.blood` libblood.a is the same build as before. The app
+was written at `0x10000` only, so NVS survived: the attach printed the previous four slots
+(seq 1–4) and appended `seq=5` ([coldboot-record-clean-refash.log](evidence/coldboot-record-clean-refash.log)).
+Two more hand power cycles then produced two further POWERON records; the next attach
+([coldboot-record-clean.log](evidence/coldboot-record-clean.log)):
+
+```
+this boot reset reason: 11 (USB)
+record log (4 slot(s)):
+  log[0]: seq=4 reset=11 (USB) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+  log[1]: seq=5 reset=11 (USB) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+  log[2]: seq=6 reset=1 (POWERON) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+  log[3]: seq=7 reset=1 (POWERON) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+blood_cb_sum(100) = 5050
+blood_cb_fact(10) = 3628800
+record: appended seq=8 reset=USB complete=0x600d0001 written=ok readback=ok
+```
+
+(An earlier, weaker version of this test stored only the reset reason before calling Blood and
+could not show that the cold boot's own results existed; it was replaced by this one.)
 
 ## Toolchain and pins
 
