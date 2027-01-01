@@ -1,0 +1,35 @@
+name: host-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SEED_URL: https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-linux-x86_64.tar.gz
+  SEED_SHA256: 9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083
+
+jobs:
+  xtensa-host-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download the pinned Blood 0.0.29 seed compiler
+        run: |
+          curl -fsSL -o /tmp/blood-seed.tar.gz "$SEED_URL"
+          echo "$SEED_SHA256  /tmp/blood-seed.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/blood-seed
+          tar -xzf /tmp/blood-seed.tar.gz -C /tmp/blood-seed
+          echo "/tmp/blood-seed" >> "$GITHUB_PATH"
+      - name: Seed compiler version
+        run: blood --version
+      - name: Check the Xtensa target files
+        run: |
+          blood check compiler/codegen/target_profile.blood compiler/llvm/runtime/xtensa.blood \
+            compiler/llvm/runtime/freestanding.blood compiler/llvm/llvm_unit_rt.blood
+      - name: Xtensa runtime tests
+        run: blood test compiler/llvm/llvm_xtensa_rt_tests.blood

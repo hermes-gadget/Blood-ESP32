@@ -5,7 +5,7 @@ it.
 
 | Target | compile-link | host simulation | device boot | peripherals | real functionality | RF interoperability | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | verified — staticlib linked into an ESP-IDF v6.1.1 app (3 tiny programs) | not started | verified — 3 tiny programs print their result over USB serial after a chip reset ([boot record](esp32s3-boot.md)) | not started | not started | not started | First embedded target; no radio driver in the demo image; RF-off required for future lab firmware, not implemented or validated; no RF transmission authorised |
+| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | verified — staticlib linked into an ESP-IDF v6.1.1 app (3 tiny programs, scalar returns only) | not started | not yet — 3 tiny programs print over USB serial after a chip reset (rst:0x15), but the evidence rule below asks for a cold power-on boot and that is outstanding ([boot record](esp32s3-boot.md)) | not started | not started | not started | First embedded target; no radio driver in the demo image; RF-off required for future lab firmware, not implemented or validated; no RF transmission authorised |
 | ESP32 (original Xtensa LX6) | not started | — | not started | not started | not started | not started | Not planned; track upstream Blood support first |
 | ESP32-C3/C6 (RISC-V) | not started | — | not started | not started | not started | not started | Separate architecture; not assumed interchangeable |
 | Host targets (linux-x64, linux-arm64, macOS, Windows, wasm32, Apple app targets, Android) | unchanged upstream | — | — | — | — | — | Must stay green; host regressions block every release |

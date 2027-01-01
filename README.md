@@ -16,10 +16,12 @@ is built on upstream Blood's compiler and on Espressif's LLVM/Clang and ESP-IDF 
 licence compliance recorded in [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 **Status: M1 in progress.** The `esp32s3` target emits LLVM IR (`--emit ir`) and builds a static
-library (`--emit staticlib`) that links into an ESP-IDF v6.1.1 application; three tiny Blood
-programs built this way boot on a Heltec WiFi LoRa 32 V4 and print their results over USB serial
-([docs/esp32s3-boot.md](docs/esp32s3-boot.md)). No MeshCore translation, peripheral or radio code
-exists yet, and nothing here is a supported release.
+library (`--emit staticlib`) that links into an ESP-IDF v6.1.1 application. Three tiny Blood
+programs built this way have printed scalar results over USB serial after a chip reset on a Heltec
+WiFi LoRa 32 V4 (`rst:0x15`, not a cold power-on boot; the loops were constant-folded — see
+[docs/esp32s3-boot.md](docs/esp32s3-boot.md) for exactly what that does and does not show). No
+MeshCore translation, peripheral or radio code exists yet, and nothing here is a supported
+release.
 
 ## Repository contents
 
@@ -29,8 +31,10 @@ top. The upstream project's README is preserved as [README.upstream.md](README.u
 upstream language guide is in `docs/guide/` and `skills/blood/`.
 
 Upstream Blood's own GitHub Actions workflows (`.github/workflows/`) are removed from this
-distribution so its CI, release and site automation do not run against this fork. Other upstream
-`.github` files (issue templates, security policy, release seeds) are kept as-is.
+distribution so its CI, release and site automation do not run against this fork; a small
+Blood-ESP32 `host-checks` workflow (seed compiler download, Xtensa target check and runtime tests)
+is added in their place. Other upstream `.github` files (issue templates, security policy,
+release seeds) are kept as-is.
 
 ## Documents
 
@@ -39,6 +43,7 @@ distribution so its CI, release and site automation do not run against this fork
 - [docs/toolchain-probes.md](docs/toolchain-probes.md) — measured toolchain probe results.
 - [docs/esp32s3-boot.md](docs/esp32s3-boot.md) — ESP32-S3 build and boot record with toolchain pins.
 - [docs/recovery.md](docs/recovery.md) — backup/restore procedure and the RF-disabled lab profile.
+- [docs/regression-status.md](docs/regression-status.md) — native test record for the compiler.
 - [docs/ASTRA-SIGNOFFS.md](docs/ASTRA-SIGNOFFS.md) — independent review ledger.
 - [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) — Blood, LLVM and Espressif licence notices.
 - [CHANGELOG.md](CHANGELOG.md) — Blood-ESP32 changes.
@@ -46,8 +51,8 @@ distribution so its CI, release and site automation do not run against this fork
 ## Consumers
 
 - [hermes-gadget/MeshBlood](https://github.com/hermes-gadget/MeshBlood) — the MeshCore-to-Blood
-  translation that is intended to pin a verified Blood-ESP32 revision for its ESP32-S3 builds. No
-  Blood-ESP32 release or pin exists yet.
+  translation; it pins Blood-ESP32 commit `04de073` (a development pin, not a release) for its
+  ESP32-S3 work.
 
 ## Licence
 

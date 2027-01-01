@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.6 — 2027-01-01 (M1 review corrections and recovery evidence)
+
+- docs/recovery.md: fixed the restore command (`write_flash 0x0 board-backup.bin`, no length
+  argument), added explicit `--port` device selection, board identity, backup integrity record and
+  the recorded restore/verify validation.
+- docs/esp32s3-boot.md: states reset-boot-only evidence, that the loops were constant-folded
+  (scalar returns only), and what has not been shown yet; seed sha256 labelled as the release
+  archive hash.
+- docs/platform-support.md: device boot is not yet verified under the cold-boot evidence rule.
+- New docs/regression-status.md, docs/evidence/device-identity.log, link-map-rf-check.log,
+  backup-restore.log; `.github/workflows/host-checks.yml` (seed download + Xtensa checks).
+- README/UPSTREAM consume statements reconciled with the MeshBlood pin.
+
 ## 0.0.5 — 2027-01-01 (Phase A–C: esp32s3 target and first boot)
 
 - compiler: new `esp32s3` target (`LlvmTarget.XtensaEsp32S3`, CLI spelling `esp32s3`, triple

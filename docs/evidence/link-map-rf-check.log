@@ -1,0 +1,14 @@
+# RF check of the linked demo image (blood-hello, ESP-IDF v6.1.1), 2027-01-01
+# Map file: build/blood_hello.map (3.3 MB, full GNU ld map of the app ELF).
+
+$ grep -ci sx126 build/blood_hello.map
+0
+
+$ grep -in "sx126\|lora\|radio" build/blood_hello.map
+17648:                0x3fcef8f4                        rcLoRaSchedTbl_ptr = 0x3fcef8f4
+18684:                0x40004d04                        r_rw_v9_init_em_radio_table = 0x40004d04
+
+# Both hits are ROM symbol-table names of the ESP-IDF Wi-Fi/lmac ROM interface (surrounded by
+# g_wifi_global_lock, lmacConfMib_ptr, pp_wdev_funcs, ...). No SX126x transceiver driver object,
+# no lora driver source, and no transmit/receive path is linked into the demo image: the only
+# code called from app_main is the Blood export and printf.
