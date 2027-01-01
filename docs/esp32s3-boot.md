@@ -62,10 +62,12 @@ panic dump is the evidence. A tidy abort or message writer is future work.
   (see below). With the fix, `examples/esp32s3-idf-hello` style probes on the board give
   `buf_len0 = 0`, `buf_push_len = 1`, `buf_one_len = 1` and `blood_heap_sum(50) = 1225`
   (`std.buf.new<i32>()` + 50 `push`es + sum, allocating from the ESP-IDF heap). Source:
-  `examples/esp32s3-heap-demo`; log: [docs/evidence/heap-demo.log](evidence/heap-demo.log); image
-  MD5 `187e3639a4bc7cb68b7efb934d9399d8`. Built with `--opt 0` and a compiler-matched std store:
-  at `--opt 1` or higher esp-clang 21.1.3 still crashes in PEI (`Cannot scavenge register` in
-  `blood$std.rt.slab_free`).
+  `examples/esp32s3-heap-demo`; log: [docs/evidence/heap-demo.log](evidence/heap-demo.log). Built
+  with `--opt 0` and a compiler-matched std store: at `--opt 1` or higher esp-clang 21.1.3 still
+  crashes in PEI (`Cannot scavenge register` in `blood$std.rt.slab_free`). Rebuilt from the
+  completed example project (its own C shim and CMake files) and run again on the board:
+  `blood_heap_demo.bin`, 236,784 bytes, MD5 `d4db68f5828f3dea3e3e3256cc9d6ca8`, same
+  `blood_heap_sum(50) = 1225` — [heap-demo-example.log](evidence/heap-demo-example.log).
 - **No by-value aggregate FFI at the C boundary, and no floating point.** `@export`
   signatures are scalars and pointers; a `@repr(C)` struct crossing the C boundary is refused at
   compile time (the Xtensa `CAbi` row is still borrowed SysV64).
@@ -80,34 +82,38 @@ panic dump is the evidence. A tidy abort or message writer is future work.
 ## Cold power-on boot
 
 The board's USB port is on a shared hub that cannot be switched, so a cold boot needs a hand
-unplug/replug. A boots-at-power-up capture cannot rely on the serial port being open at that
-instant (the USB device re-enumerates only after the chip has already started). Instead a variant
-of the demo shim ([docs/evidence/coldboot-shim.c.txt](evidence/coldboot-shim.c.txt)) records
-`esp_reset_reason()` in NVS at every boot and prints the previous boot's stored reason; the Blood
-library is the same `libblood.a` built from `examples/esp32s3-idf-hello`.
+unplug/replug. A capture cannot rely on the serial port being open at the instant of power-up
+(the USB device re-enumerates only after the chip has already started), so the cold boot has to
+leave a record that a later attach can read.
 
-Sequence on 2027-01-01:
+`examples/esp32s3-coldboot-record` does that. Its ESP-IDF shim (`main/main.c`) is platform code
+only: on every boot it prints the stored record log, calls the Blood exports `blood_cb_sum(100)`
+and `blood_cb_fact(10)` with runtime arguments, and then — **after both calls return** — appends
+a record to NVS: sequence number, `esp_reset_reason()`, both inputs and results, the completion
+marker `0x600D0001` and a CRC32. It commits the record, reads it back and compares it byte for
+byte (`written=ok readback=ok`). The log keeps four slots.
 
-1. The board was unplugged and replugged by hand at 14:55 UTC. The Pi's kernel logged
-   `USB disconnect` then re-enumeration about 2 s later, and the watcher measured 1.85 s between
-   the node vanishing and returning ([coldboot-poweron.log](evidence/coldboot-poweron.log),
-   [usb-powercycle-dmesg.log](evidence/usb-powercycle-dmesg.log)).
-2. The firmware started from that power-on, printed its boot line, ran `blood_sum(100)` and
-   `blood_fact(10)` and stored the reason in NVS.
-3. On the next attach (a reset the capture script performs), the console printed:
+Sequence on 2027-01-01 (compiler built from `6cad219c3`; app image `blood_coldboot.bin`
+256,496 bytes, MD5 `bda8421cd021ce132deb34cbd2197cdc`):
+
+1. After flashing, the attach boot (`reset=11`, `ESP_RST_USB`, a DTR/RTS reset) wrote
+   `seq=1 reset=11 (USB)` — [coldboot-record-first-boot.log](evidence/coldboot-record-first-boot.log).
+2. The board was unplugged and replugged by hand **twice**. Each power-on boot (reset reason
+   `1`, `ESP_RST_POWERON`) computed the two Blood values, appended its record and read it back.
+3. On the next attach the console printed the whole log
+   ([coldboot-record.log](evidence/coldboot-record.log)):
 
    ```
-   this boot reset reason: 11 (OTHER)
-   previous boot reset reason: 1 (POWERON)
-   blood_sum(100) = 5050
-   blood_fact(10) = 3628800
+   record log (3 slot(s)):
+     log[0]: seq=1 reset=11 (USB) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+     log[1]: seq=2 reset=1 (POWERON) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
+     log[2]: seq=3 reset=1 (POWERON) sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok
    ```
 
-   ([coldboot-2.log](evidence/coldboot-2.log)). `1` is `ESP_RST_POWERON`: the boot in step 2 was a
-   genuine cold power-on, not a USB/DTR reset.
-
-So the board now has: cold power-on boot, DTR/RTS reset boots, runtime-argument loops, a timer
-callback and a software-triggered second boot — all running Blood exports.
+Both POWERON records carry the results and the completion marker the shim writes only after the
+Blood calls return, with a valid CRC — the two cold power-on boots ran the Blood computations to
+completion. (An earlier, weaker version of this test stored only the reset reason before calling
+Blood and could not show that the cold boot's own results existed; it was replaced by this one.)
 
 ## Toolchain and pins
 
