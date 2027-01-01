@@ -1,0 +1,48 @@
+/// Xtensa ESP32-S3 freestanding runtime emission over `compiler/llvm/runtime/freestanding.blood`.
+///
+/// Supplies a static-image page source for the target-neutral 32-bit allocator: one zeroed
+/// `.bss` arena with a fixed limit, so `grow_to_blocks` accepts every request inside it and
+/// refuses anything past the end. A board linker script (SRAM/PSRAM region, IDF-owned memory)
+/// replaces this fixed arena in Phase B.
+namespace compiler;
+
+/// Emit the self-contained freestanding ESP32-S3 runtime IR (`rt.ll`).
+pub fn RtInput.emit_xtensa_rt_ir(rt: RtInput) -> str fails { BodyGap } {
+    if rt.mode is RtMode.Shared {
+        fail BodyGap { reason: "shared runtime is supplied by the host" }
+    }
+    if rt.target.trim() != rt.target
+        || !(target_from_name_or_triple(rt.target) is .Some(spec)
+            && spec.llvm_target() is LlvmTarget.XtensaEsp32S3)
+    {
+        fail BodyGap { reason: "freestanding Xtensa runtime requires esp32s3, got ${rt.target}" }
+    }
+    freestanding_rt_ir(rt, LlvmTarget.XtensaEsp32S3, xtensa_static_page_source())?
+}
+
+/// Bytes reserved for Blood's heap in the static `.bss` arena (64 KiB, one ESP32-S3 SRAM slice).
+priv const XTENSA_HEAP_BYTES: u64 = 65536
+
+/// Static-image page source: the heap starts at the zeroed `@__blood_xtensa_heap` arena and
+/// covers at most [[XTENSA_HEAP_BYTES]] bytes of it.
+priv fn xtensa_static_page_source() -> FreestandingPageSource {
+    FreestandingPageSource {
+        intrinsics: [],
+        global_decls: "@__blood_xtensa_heap = internal global [${XTENSA_HEAP_BYTES} x i8] zeroinitializer, align 16\n",
+        heap_base_sym: "@__blood_xtensa_heap",
+        grow_to_blocks: [
+            ("entry", [
+                "%hi = icmp ugt i64 %end64, 4294967280",
+                "%base = ptrtoint ptr @__blood_xtensa_heap to i64",
+                "%limit = add i64 %base, ${XTENSA_HEAP_BYTES}",
+                "%over = icmp ugt i64 %end64, %limit",
+                "%bad = or i1 %hi, %over",
+                "br i1 %bad, label %fail, label %ok",
+            ]),
+            ("ok", ["ret i1 true"]),
+            ("fail", ["ret i1 false"]),
+        ],
+        // The arena is a zeroinitializer global, so a newly covered range is zeroed by the loader.
+        fresh_pages: FreestandingPageZero.Zeroed,
+    }
+}

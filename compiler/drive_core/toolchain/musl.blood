@@ -270,7 +270,8 @@ priv fn target_elf_machine(t: Target) -> Option<u16> {
     match t.arch() {
         .X86_64 => .Some(binfmt.EM_X86_64)
         .Aarch64 => .Some(binfmt.EM_AARCH64)
-        .Wasm32 => .None
+        // Xtensa ESP32-S3 objects are ELF32 (`EM_XTENSA`), never the ELF64 header checked here.
+        .Wasm32 | .Xtensa => .None
     }
 }
 

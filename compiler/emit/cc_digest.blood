@@ -104,6 +104,8 @@ priv enum InProcessMode { Off, Auto, Explicit }
 priv fn build_in_process_for(target: str, knob_suffix: str) -> InProcessMode needs { std.os.Libc } {
     let .Some(pt) = cc_target_resolved(target) else { return .Off }
     if std.os.windows() || pt.is_coff() || pt.is_android() { return .Off }
+    // The host's libLLVM has no Xtensa ESP32-S3 backend (and the fork is external): use clang.
+    if pt.arch() is compiler.TargetArch.Xtensa { return .Off }
     let knob = provide { std.sys.SystemEnv } { std.sys.env_knob(knob_suffix) } ?? ""
     if knob == "libllvm" { return .Explicit }
     if !std.os.linux() || blood.drive_core.env_text("BLOOD_CC") != "" { return .Off }
@@ -138,8 +140,9 @@ priv fn release_build_in_process_with(target: str, lto: blood.drive_core.LtoMode
     // COFF targets link through lld-link and this path is unmeasured there: keep clang.
     if std.os.windows() || pt.is_coff() { return false }
     // Wasm Release is a ThinLTO link of clang bitcode and Android targets compile through the NDK
-    // clang matching its sibling ld.lld; keep clang instead of host libLLVM.
-    if pt.is_wasm() || pt.is_android() { return false }
+    // clang matching its sibling ld.lld; keep clang instead of host libLLVM. Xtensa needs the
+    // Espressif clang fork, whose backend host libLLVM lacks.
+    if pt.is_wasm() || pt.is_android() || pt.arch() is compiler.TargetArch.Xtensa { return false }
     // `BLOOD_LTO` (thin or full) emits bitcode for the LTO link; libLLVM writes objects, so keep clang.
     if !(lto is blood.drive_core.LtoMode.Off) { return false }
     // PGO instruments or reads a profile in clang's own pipeline; libLLVM runs neither, so keep clang.
