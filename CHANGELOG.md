@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.9 — 2027-01-01 (Xtensa multi-word ABI finding blocks the std heap)
+
+- docs/esp32s3-boot.md: the first heap attempt's trap is root-caused to the Xtensa calling
+  convention: a 24-byte record returned by value comes back with garbage high words (high half of
+  `h.l` is a stack address), while direct `malloc`/`posix_memalign` calls and scalar/tuple returns
+  work. `fastcc` stripping produced identical code, so it is not a fastcc issue.
+- heap allocation marked blocked on that ABI finding.
+
 ## 0.0.8 — 2027-01-01 (cold power-on boot recorded; heap attempt noted)
 
 - docs/esp32s3-boot.md: cold power-on boot evidence (ESP_RST_POWERON stored in NVS after a hand
