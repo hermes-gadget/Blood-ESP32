@@ -8,21 +8,28 @@ compiler `/home/ben/meshblood-work/toolchains/blood-0.0.29/blood`.
     blood build --dev blood.drive.main -o /tmp/blood-phase-d
 
 `ok: built blood.drive.main` (about 2 minutes). That binary is the Blood-ESP32 compiler used for
-every `--target esp32s3` command in this repository.
+every `--target esp32s3` command in this repository. The compiler was rebuilt the same way at
+`6cad219c3` for the cold-boot record run (`/tmp/blood-cb`).
 
-## Test suites at Phase D (this commit)
+## Test suites at Phase F (compiler `5466e3cf6`..`6cad219c3`)
 
     blood test compiler/llvm/llvm_wasm_rt_tests.blood compiler/llvm/llvm_xtensa_rt_tests.blood \
       compiler/llvm/llvm_unit_rt_tests.blood compiler/llvm/llvm_type_glue_tests.blood \
       compiler/llvm/freestanding_tests.blood compiler/llvm/llvm_p0_tls_cone_tests.blood \
       compiler/llvm/wasm_trap_latch_tests.blood
 
-Result: `picked=133 executed=133 passed=94 failed=39 skipped=0 refused=0`.
+Result: `picked=133 executed=133 passed=94 failed=39 skipped=0 refused=0` — the same totals and
+the same 39 failing titles as the Phase D run (`cmp` of the two logs is byte-identical). Full
+output: [docs/evidence/regress-phase-f.log](evidence/regress-phase-f.log).
 
-All 39 failures are host-environment: 38 stop at `assert cc != ""` because `ir_judge_cc()` returns
-`""` with host clang 18.1.3 (`LLVM >= 23` needed), and 1 fails to find the host ASan runtime
-(`libclang_rt.asan_static-x86_64.a`). The four stale `@__blood_cloning = private` expectations and
-the Xtensa tests were fixed in this change.
+All 39 failures are host-environment, by failure line:
+
+- 38 stop at `assert cc != ""` because `ir_judge_cc()` returns `""` on host clang 18.1.3
+  (`LLVM >= 23` needed);
+- 1 cannot find the host's `libclang_rt.asan-x86_64.a` (the LLVM 18 tree has no ASan static
+  runtime).
+
+None of the 39 touches the Xtensa path; `llvm_xtensa_rt_tests.blood` alone is 5/5:
 
     blood test compiler/llvm/llvm_xtensa_rt_tests.blood
     ok listed=0 picked=5 executed=5 passed=5 failed=0
@@ -38,7 +45,9 @@ still emits `target triple = "wasm32-unknown-unknown"` with the wasm datalayout 
 `.github/workflows/host-checks.yml` downloads the pinned seed compiler, checks the Xtensa target
 files and runs `llvm_xtensa_rt_tests.blood` on every push and pull request.
 
-## Not yet available
+## Clean-checkout smoke test
 
-- A clean-checkout smoke script that a fresh user can run end to end (see docs/esp32s3-boot.md and
-  examples/esp32s3-idf-hello/README.md for the manual steps).
+`scripts/smoke.sh` (from a clean checkout): downloads the pinned 0.0.29 seed, builds the
+Blood-ESP32 compiler, checks the Xtensa target files, runs the Xtensa runtime tests and the 7-file
+host suite, and — with `BLOOD_CC` set — builds the `examples/esp32s3-idf-hello` static library.
+Writes only under `$TMPDIR/blood-smoke`.

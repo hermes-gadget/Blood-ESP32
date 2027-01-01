@@ -1,0 +1,29 @@
+/// Blood half of the cold-boot record example: two loop computations the ESP-IDF shim calls
+/// with runtime arguments. The shim records the reset reason, both results and a completion
+/// marker in NVS *after* the calls return, so a later attach can show what a cold power-on boot
+/// actually computed.
+namespace coldboot
+
+@export("blood_cb_sum")
+pub fn blood_cb_sum(n: i32) -> i32 {
+    let i: i32 = 1
+    let total: i32 = 0
+    while i <= n {
+        total += i
+        i += 1
+    }
+    total
+}
+
+@export("blood_cb_fact")
+pub fn blood_cb_fact(n: i32) -> i32 {
+    let f: i32 = 1
+    let i: i32 = 2
+    while i <= n {
+        f *= i
+        i += 1
+    }
+    f
+}
+
+pub fn main() -> u8 { 0u8 }

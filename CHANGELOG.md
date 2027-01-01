@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.12 — 2027-01-01 (M1 review 2 fixes: cold-boot record, complete heap example, regression record, smoke)
+
+- new `examples/esp32s3-coldboot-record`: a complete ESP-IDF project whose shim records the reset
+  reason, both Blood results, a completion marker and a CRC32 in NVS *after* the calls return
+  (4-slot log, read back and compared). Two hand power cycles produced `seq=2/3 reset=1 (POWERON)
+  sum(100)=5050 fact(10)=3628800 complete=0x600d0001 crc=ok` — docs/evidence/coldboot-record.log.
+- `examples/esp32s3-heap-demo`: now a complete IDF project (C shim, CMake, README build steps).
+- docs/regression-status.md: Phase F suite run recorded (133/94/39, identical to Phase D) with
+  docs/evidence/regress-phase-f.log; docs/esp32s3-boot.md contradictory heap/trap bullets fixed.
+- `scripts/smoke.sh`: clean-checkout smoke test (seed download, compiler build, Xtensa checks and
+  tests, optional staticlib build).
+
 ## 0.0.11 — 2027-01-01 (trap/error-path evidence on the board)
 
 - docs/esp32s3-boot.md: integer-overflow trap (`@overflow(trap)`) and `std.buf` bounds trap both
