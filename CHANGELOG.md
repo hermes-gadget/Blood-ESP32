@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.0.1 — 2027-01-01 (distribution import; documentation corrections after review)
+
+- Repository now carries the Blood compiler source: the upstream `anomalyco/blood` history at
+  `f7d9eb3e638c7ec3cf9be08106c6a36b1f4e230d` is preserved and Blood-ESP32 commits sit on top of it.
+  The upstream README is kept as `README.upstream.md`; upstream `.github/workflows/` is removed so
+  upstream CI/release/site automation does not run against this distribution.
+- `docs/THIRD_PARTY_NOTICES.md`, `docs/toolchain-probes.md` added; `LICENSE` keeps the upstream
+  notice and adds the Blood-ESP32 contributors' notice.
+- README wording corrected after independent review: the ESP32 target is planned, not delivered,
+  and MeshBlood has not pinned (and no release of) Blood-ESP32 yet.
+- `UPSTREAM.md`: private workspace paths removed; the study copy described generically.
+- Recorded the measured esp-clang 22.1.4 Xtensa probe (xtensa backend present, data layout,
+  elf32-xtensa object).
+
 ## 0.0.0 — 2027-01-01 (M1 start)
 
 - Created the standalone public Blood-ESP32 repository (independent distribution of the Blood

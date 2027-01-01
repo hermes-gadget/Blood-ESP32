@@ -5,9 +5,10 @@
 > Anomaly or Espressif. Expect breakage; nothing here is production ready or supported for daily
 > use.
 
-Blood-ESP32 adds an ESP32 (ESP32-S3 first) target and an embedded runtime to the
+Blood-ESP32 is a project to add an ESP32 (ESP32-S3 first) target and an embedded runtime to the
 [Blood](https://github.com/anomalyco/blood) programming language compiler, so that Blood source can
-be compiled into flashable firmware for boards such as the Heltec WiFi LoRa 32 V4.
+be compiled into flashable firmware for boards such as the Heltec WiFi LoRa 32 V4. No ESP32 target
+exists yet — this is the plan, not a delivered capability.
 
 It exists because the upstream Blood compiler at the pinned revision has no ESP32/Xtensa target
 (see [UPSTREAM.md](UPSTREAM.md) and [docs/platform-support.md](docs/platform-support.md)). The work
@@ -39,7 +40,8 @@ distribution so its CI, release and site automation do not run against this fork
 ## Consumers
 
 - [hermes-gadget/MeshBlood](https://github.com/hermes-gadget/MeshBlood) — the MeshCore-to-Blood
-  translation that pins a verified Blood-ESP32 revision for its ESP32-S3 builds.
+  translation that is intended to pin a verified Blood-ESP32 revision for its ESP32-S3 builds. No
+  Blood-ESP32 release or pin exists yet.
 
 ## Licence
 
