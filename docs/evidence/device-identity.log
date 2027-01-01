@@ -1,0 +1,21 @@
+# Board identity and attachment — measured 2027-01-01 on the Raspberry Pi host
+# Commands run with esptool 5.7.0 (pip) against /dev/ttyACM0 (USB-Serial/JTAG).
+
+$ esptool --chip esp32s3 --port /dev/ttyACM0 read_mac
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+MAC:                <redacted board MAC>
+
+$ esptool --chip esp32s3 --port /dev/ttyACM0 flash_id
+Manufacturer: 68
+Device: 4018
+Detected flash size: 16MB
+Flash type set in eFuse: quad (4 data lines)
+Flash voltage set by eFuse: 3.3V
+
+$ ls -l /dev/serial/by-id/
+usb-Espressif_USB_JTAG_serial_debug_unit_<redacted board MAC>-if00 -> ../../ttyACM0
+
+# The stock firmware found in the private 16 MB backup identifies itself (strings of app0) as
+# MeshCore v1.19.0 (build v1.19.0-a292187, ESP-IDF v4.4.7), board string "Heltec V4.3 OLED".
+# That is a software identity string from the previous image, not a hardware revision read:
+# the silkscreen and the RF front-end variant were not inspected by hand.
