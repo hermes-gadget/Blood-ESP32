@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.2 — 2027-01-01 (toolchain status and notices wording)
+
+- `UPSTREAM.md`: the Espressif toolchain table now records the esp-clang 22.1.4 probe install
+  (`esp-22.1.4_20260825`, sha256 verified) as downloaded/probed but **not pinned**; ESP-IDF is not
+  installed. The "no Espressif toolchain installed" line is corrected accordingly.
+- `docs/THIRD_PARTY_NOTICES.md`: LLVM and ESP-IDF licence texts are stated to be linked, not
+  reproduced in this repository (Blood's MIT text is reproduced).
+- `README.md`: description of the project as planned work (no ESP32 target yet).
+
 ## 0.0.1 — 2027-01-01 (distribution import; documentation corrections after review)
 
 - Repository now carries the Blood compiler source: the upstream `anomalyco/blood` history at

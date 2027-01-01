@@ -36,14 +36,14 @@ read alongside it. Neither is an upstream baseline for pinning.
 
 | Component | Version / revision | Status |
 | --- | --- | --- |
-| Espressif LLVM/Clang (`espressif/llvm-project`) | — | not pinned |
-| ESP-IDF (`espressif/esp-idf`) | — | not pinned |
-| ESP-IDF tools for ESP32-S3 | — | not pinned |
+| Espressif LLVM/Clang (`espressif/llvm-project`) | `esp-22.1.4_20260825` (clang/libs/lld x86_64-linux-gnu, sha256 verified) | downloaded and probed on the build host — see [docs/toolchain-probes.md](docs/toolchain-probes.md); **not pinned** for builds |
+| ESP-IDF (`espressif/esp-idf`) | — | not installed, not pinned |
+| ESP-IDF tools for ESP32-S3 | — | not installed, not pinned |
 | Heltec WiFi LoRa 32 V4 board definition (upstream MeshCore `boards/heltec_v4.json`) | MeshCore `0ec90837…` | recorded in MeshBlood |
 
 Licences: ESP-IDF is Apache-2.0; the espressif/llvm-project fork carries the LLVM project licence
-(Apache-2.0 WITH LLVM-exception). Notices are reproduced in
-[docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
+(Apache-2.0 WITH LLVM-exception). [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md)
+reproduces Blood's MIT text and links the Espressif licence texts rather than copying them.
 
 ## Build environment
 
@@ -54,6 +54,8 @@ Licences: ESP-IDF is Apache-2.0; the espressif/llvm-project fork carries the LLV
 
 ## Known limitations at baseline
 
-- No ESP32/Xtensa target in the pinned Blood compiler; no Blood-ESP32 changes exist yet.
-- No Espressif toolchain has been installed or pinned.
+- No ESP32/Xtensa target in the pinned Blood compiler; no Blood-ESP32 compiler changes exist yet.
+- An esp-clang 22.1.4 distribution has been downloaded, verified and probed (see
+  [docs/toolchain-probes.md](docs/toolchain-probes.md)); no ESP-IDF install exists and no Espressif
+  component is pinned for builds.
 - No firmware has been built or booted.

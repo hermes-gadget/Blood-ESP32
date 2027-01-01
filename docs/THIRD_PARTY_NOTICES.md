@@ -35,10 +35,12 @@ SOFTWARE.
 
 The LLVM project is distributed under the Apache License v2.0 with LLVM Exceptions
 (<https://llvm.org/LICENSE.txt>). The Espressif fork adds Xtensa targets under the same licence.
+The licence text is linked here, not reproduced in this repository.
 
 ## ESP-IDF (`espressif/esp-idf`)
 
-Apache License 2.0 — <https://github.com/espressif/esp-idf/blob/master/LICENSE>.
+Apache License 2.0 — <https://github.com/espressif/esp-idf/blob/master/LICENSE>. Linked, not
+reproduced in this repository.
 
 ## Other Espressif tools
 
