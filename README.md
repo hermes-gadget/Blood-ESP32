@@ -38,6 +38,7 @@ distribution so its CI, release and site automation do not run against this fork
 - [docs/platform-support.md](docs/platform-support.md) — target/feature support matrix.
 - [docs/toolchain-probes.md](docs/toolchain-probes.md) — measured toolchain probe results.
 - [docs/esp32s3-boot.md](docs/esp32s3-boot.md) — ESP32-S3 build and boot record with toolchain pins.
+- [docs/recovery.md](docs/recovery.md) — backup/restore procedure and the RF-disabled lab profile.
 - [docs/ASTRA-SIGNOFFS.md](docs/ASTRA-SIGNOFFS.md) — independent review ledger.
 - [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) — Blood, LLVM and Espressif licence notices.
 - [CHANGELOG.md](CHANGELOG.md) — Blood-ESP32 changes.
