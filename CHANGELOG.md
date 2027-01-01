@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.3 — 2027-01-01 (observation record and probe wording)
+
+- `UPSTREAM.md`: latest observed Blood `dev` revision recorded separately from the pin
+  (`cc2e22069ee8564ce6297386c0b5ca07a97b8e8a`, 2027-01-01T03:18Z; the pin stays at `f7d9eb3e6`).
+- `UPSTREAM.md`: the host probe program is described accurately (five lines including
+  `namespace probe` and a blank line).
+
 ## 0.0.2 — 2027-01-01 (toolchain status and notices wording)
 
 - `UPSTREAM.md`: the Espressif toolchain table now records the esp-clang 22.1.4 probe install

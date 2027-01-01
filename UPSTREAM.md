@@ -12,7 +12,7 @@ Recorded 2027-01-01 (UTC).
 | --- | --- |
 | Pinned baseline | `f7d9eb3e638c7ec3cf9be08106c6a36b1f4e230d` (`dev`, 2026-12-31 18:42:18 -0800) |
 | Distribution checkout | this repository, branch `main` (the pinned upstream history is preserved; Blood-ESP32 commits sit on top) |
-| Latest observed | same as pin (2027-01-01) |
+| Latest observed | `cc2e22069ee8564ce6297386c0b5ca07a97b8e8a` (`dev`, 2027-01-01 03:16:20 +0000; observed 2027-01-01T03:18Z — observation only, not pinned) |
 | Latest release notes in tree | `releases/v0.0.29.md` |
 | Installed `blood` compiler on the build host | `blood 0.0.25 (store vintage #e480e909)` |
 
@@ -29,7 +29,8 @@ read alongside it. Neither is an upstream baseline for pinning.
 - `CAbi` = `Aapcs64 | SysV64 | Win64 | Wasm32`.
 - `PtrWidth` has `B64` and `B32`; `ObjFormat` has `MachO | Elf | Coff | Wasm`.
 - No `esp32` or `xtensa` string appears in `compiler/` or `docs/targets.md`.
-- A host build (`--target linux-x64`) of a two-line Blood program works with the installed 0.0.25
+- A host build (`--target linux-x64`) of a minimal Blood program (`fn main() -> u8 { return 42 }`,
+  five lines with its `namespace probe` line and blank line) works with the installed 0.0.25
   compiler; `--target xtensa-esp32s3-elf` is rejected as an unrecognised target.
 
 ## Espressif toolchain (to be pinned)
