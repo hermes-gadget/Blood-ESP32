@@ -114,6 +114,8 @@ void app_main(void)
         }
         if (log.count == 0) printf("  (empty)\n");
     } else {
+        /* Missing or malformed: never index the stale buffer below. */
+        memset(&log, 0, sizeof log);
         printf("record log: none recorded\n");
     }
     fflush(stdout);

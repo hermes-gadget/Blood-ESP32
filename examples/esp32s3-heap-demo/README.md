@@ -35,4 +35,5 @@ esptool --chip esp32s3 --port /dev/ttyACM0 write_flash --flash-mode dio --flash-
 Expected console line: `blood_heap_sum(50) = 1225`.
 
 Recorded evidence: [docs/esp32s3-boot.md](../../docs/esp32s3-boot.md) (`Phase F` and the heap
-notes; log in `docs/evidence/heap-demo.log`).
+notes; logs in `docs/evidence/heap-demo-example.log` for this project build and
+`docs/evidence/heap-demo.log` for the earlier probe).
