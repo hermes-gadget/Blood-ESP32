@@ -49,6 +49,13 @@ second-boot path.
   allocation call has been exercised on the board. A `std.buf` program compiles for `esp32s3` only
   with `--opt 0` at present: at `--opt 1` or higher esp-clang 21.1.3 crashes in PEI
   (`Cannot scavenge register` in `blood$std.rt.slab_free`), a backend bug to work around later.
+- **A first heap attempt traps.** A `std.buf<i32>` program (`blood_heap_sum(50)`) built at
+  `--opt 0` with a compiler-matched std store links and flashes, but panics on the first allocation:
+  `Guru Meditation Error ... IllegalInstruction` with the backtrace
+  `buf_grow_val_slow -> buf_resize_aligned -> buf_alloc_checked_aligned ->
+  __blood_trap_arena_out_of_memory -> __blood_wasm_record_trap`. So the Xtensa runtime's trap
+  record path is not valid on this target and/or the cell allocator's `malloc` returns null here;
+  both need fixing before a heap demo can be recorded.
 - **No bounds-trap path, aggregate FFI or floating point.**
 - **No cold power-on boot** (see above).
 - **Single task only.** Thread-local runtime state is lowered to plain globals for Xtensa, so
