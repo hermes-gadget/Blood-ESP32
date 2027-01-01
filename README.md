@@ -31,6 +31,7 @@ distribution so its CI, release and site automation do not run against this fork
 
 - [UPSTREAM.md](UPSTREAM.md) — pinned Blood upstream revision, installed compiler, toolchain state.
 - [docs/platform-support.md](docs/platform-support.md) — target/feature support matrix.
+- [docs/toolchain-probes.md](docs/toolchain-probes.md) — measured toolchain probe results.
 - [docs/ASTRA-SIGNOFFS.md](docs/ASTRA-SIGNOFFS.md) — independent review ledger.
 - [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) — Blood, LLVM and Espressif licence notices.
 - [CHANGELOG.md](CHANGELOG.md) — Blood-ESP32 changes.
