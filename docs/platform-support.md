@@ -5,7 +5,7 @@ it.
 
 | Target | compile-link | host simulation | device boot | peripherals | real functionality | RF interoperability | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | not started | not started | not started | not started | not started | not started | First embedded target; radio disabled by default |
+| ESP32-S3 (Xtensa LX7) — Heltec WiFi LoRa 32 V4 | not started | not started | not started | not started | not started | not started | First embedded target; RF-off required for future lab firmware, not implemented or validated; no RF transmission authorised |
 | ESP32 (original Xtensa LX6) | not started | — | not started | not started | not started | not started | Not planned; track upstream Blood support first |
 | ESP32-C3/C6 (RISC-V) | not started | — | not started | not started | not started | not started | Separate architecture; not assumed interchangeable |
 | Host targets (linux-x64, linux-arm64, macOS, Windows, wasm32, Apple app targets, Android) | unchanged upstream | — | — | — | — | — | Must stay green; host regressions block every release |

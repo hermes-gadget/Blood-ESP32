@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.4 — 2027-01-01 (RF wording correction)
+
+- `docs/platform-support.md`: the Heltec row no longer says "radio disabled by default"; it states
+  that RF-off is required for future lab firmware, is not implemented or validated, and that no RF
+  transmission is authorised.
+
 ## 0.0.3 — 2027-01-01 (observation record and probe wording)
 
 - `UPSTREAM.md`: latest observed Blood `dev` revision recorded separately from the pin
