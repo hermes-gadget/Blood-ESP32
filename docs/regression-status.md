@@ -40,14 +40,30 @@ None of the 39 touches the Xtensa path; `llvm_xtensa_rt_tests.blood` alone is 5/
 
 still emits `target triple = "wasm32-unknown-unknown"` with the wasm datalayout (Phase A run).
 
+## std/rt allocator tests (heap-alignment fix)
+
+Run with the Blood-ESP32 compiler built from `xtensa-heap-alignment` (`/tmp/blood-m5h`):
+
+    BLOOD_STD_STORE=/tmp/stdstore-m5h /tmp/blood-m5h test std/rt/buf_tests.blood
+    BLOOD_STD_STORE=/tmp/stdstore-m5h /tmp/blood-m5h test std/rt/buf_realloc_tests.blood \
+      std/rt/str_tests.blood std/rt/arena_tests.blood std/rt/slab_tests.blood
+
+Result: `ok picked=143 executed=129 passed=143 failed=0 cached=14` and
+`ok picked=107 executed=97 passed=107 failed=0 cached=10`. The same two commands run with the
+pinned 0.0.29 seed compiler give 143 and 107 passed, and are now part of `scripts/smoke.sh`
+and `.github/workflows/host-checks.yml`. The new alignment test runs the host (target_os tag 0)
+path; the tag-3 branch is covered by the board evidence in
+[docs/esp32s3-boot.md](esp32s3-boot.md#heap-alignment-on-esp-idf-m5-companion-firmware).
+
 ## CI
 
 `.github/workflows/host-checks.yml` downloads the pinned seed compiler, checks the Xtensa target
-files and runs `llvm_xtensa_rt_tests.blood` on every push and pull request.
+files, runs `llvm_xtensa_rt_tests.blood` and the two std/rt allocator suites on every push and
+pull request.
 
 ## Clean-checkout smoke test
 
 `scripts/smoke.sh` (from a clean checkout): downloads the pinned 0.0.29 seed, builds the
-Blood-ESP32 compiler, checks the Xtensa target files, runs the Xtensa runtime tests and the 7-file
-host suite, and — with `BLOOD_CC` set — builds the `examples/esp32s3-idf-hello` static library.
-Writes only under `$TMPDIR/blood-smoke`.
+Blood-ESP32 compiler, checks the Xtensa target files, runs the Xtensa runtime tests, the std/rt
+allocator suites (143 + 107 passed) and the 7-file host suite, and — with `BLOOD_CC` set — builds
+the `examples/esp32s3-idf-hello` static library. Writes only under `$TMPDIR/blood-smoke`.

@@ -2874,11 +2874,11 @@ pub fn buf_alloc_checked_aligned(want: u64, elem_size: u64, elem_align: u64, sit
 }
 
 /// [[buf_alloc_checked]]'s block for `want` items, every byte zero: `std.buf.filled`'s buffer when
-/// it starts from a scalar zero. On native POSIX a block of [[BUF_ZERO_CALLOC_MIN]] bytes or more, needing no more
-/// than `malloc`'s 16-byte alignment and with no sanitizer on, is the host's `calloc`, which can
-/// hand back pages it never wrote; every other block comes from the cache, which may hold a freed
-/// block's bytes, and is zeroed here (`BLOOD_RT_SCRUB=1`'s `0xDD` and `BLOOD_RT_NOCACHE=1`'s
-/// dirty `malloc` bytes must still read zero to the new owner).
+/// it starts from a scalar zero. On native POSIX a block of [[BUF_ZERO_CALLOC_MIN]] bytes or more,
+/// needing no more than `malloc`'s 16-byte alignment and with no sanitizer on, is the host's
+/// `calloc`, which can hand back pages it never wrote; every other block is a fresh [[buf_block]]
+/// or a cache block (which may hold a freed block's bytes) and is zeroed here (`BLOOD_RT_SCRUB=1`'s
+/// `0xDD` and `BLOOD_RT_NOCACHE=1`'s dirty `malloc` bytes must still read zero to the new owner).
 @overflow(trap)
 pub fn buf_alloc_zeroed_buf(want: u64, elem_size: u64, site: u64) -> u64 {
     buf_alloc_zeroed_buf_aligned(want, elem_size, item_align(elem_size), site)
@@ -3135,17 +3135,16 @@ priv fn buf_reallocs_flags(data: u64, cap: u64, new_cap: u64, elem_size: u64, el
 /// is the result; the item needs no more than `malloc`'s 16-byte alignment; and no sanitizer is on
 /// (`BLOOD_RT_SCRUB=1` fills a block before its free, `BLOOD_RT_NOCACHE=1` keeps plain
 /// `malloc`/`free`, and a stale pointer to a grown block must stay detectably freed), nor unread
-/// yet. Tag 3 grows by copying to preserve alignment. Always `false` on Windows: MSVC `_aligned_realloc` requires matching the original
-/// allocation alignment, so Windows grows through fresh-block-and-copy. On macOS, cross-size
+/// yet. Tag 3 grows by copying to preserve alignment. Always `false` on Windows: MSVC
+/// `_aligned_realloc` requires matching the original allocation alignment, so Windows grows
+/// through fresh-block-and-copy. On macOS, cross-size
 /// resizes where both spans exceed [[DARWIN_REALLOC_MAX_BYTES]] also return `false` so each
 /// huge block returns to its own reusable slot instead of accumulating dirty `MALLOC_LARGE` pages.
 @overflow(wrap)
 priv fn buf_reallocs_aligned(data: u64, cap: u64, new_cap: u64, elem_size: u64, elem_align: u64) -> bool {
-    if std.os.target_os() >= 2u8 {
-        buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, 0u64)
-    } else {
-        buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, tls_get(TLS_FLAGS))
-    }
+    // Tag 3 (and Windows) never reallocate through the host: buf_reallocs_flags returns false.
+    let flags: u64 = if std.os.target_os() >= 2u8 { 0u64 } else { tls_get(TLS_FLAGS) };
+    buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, flags)
 }
 
 /// Moves a non-slab, `<= 16`-aligned, unsanitized, unprofiled host block into the warm TLS
@@ -3214,8 +3213,7 @@ priv fn buf_resize_take_warm(data: u64, cap: u64, keep: u64, new_cap: u64, k: u6
 @overflow(trap)
 priv fn buf_resize_aligned(data: u64, cap: u64, keep: u64, new_cap: u64, k: u64, elem_size: u64, elem_align: u64, site: u64, flags: u64) -> u64 {
     if std.os.target_os() < 2u8 && buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, flags) {
-        if std.os.target_os() != 3u8
-            && k >= BUF_CACHE_CELL_CLASSES && k < BUF_CACHE_CLASSES
+        if k >= BUF_CACHE_CELL_CLASSES && k < BUF_CACHE_CLASSES
             && (flags & CACHE_PROF_SITES_ON) == 0u64 {
             let warm: u64 = buf_resize_take_warm(data, cap, keep, new_cap, k, elem_size, site);
             if warm != 0u64 { return warm }

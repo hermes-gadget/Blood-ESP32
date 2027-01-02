@@ -3,8 +3,10 @@
 /// `BLOOD_RT_SCRUB=1` / `BLOOD_RT_NOCACHE=1` sanitizers.
 namespace std.rt;
 
-// Keep several uneven allocations alive together: reusing one lucky address can
-// hide a heap whose natural alignment is only four bytes (ESP-IDF).
+// Keeps several uneven allocations live together so a four-byte-aligned host
+// (ESP-IDF's malloc) fails the 16-byte checks. On the host (target_os() == 0)
+// this checks the shared alignment contract, not the tag-3 branch, which only
+// runs when the suite is built for a tag-3 target.
 test "runtime heap alignment survives zero fill and growth" {
     for n in 17u64..50u64 {
         let a = rt_alloc(n)

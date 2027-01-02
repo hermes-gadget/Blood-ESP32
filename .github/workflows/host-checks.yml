@@ -33,3 +33,7 @@ jobs:
             compiler/llvm/runtime/freestanding.blood compiler/llvm/llvm_unit_rt.blood
       - name: Xtensa runtime tests
         run: blood test compiler/llvm/llvm_xtensa_rt_tests.blood
+      - name: std/rt heap alignment and allocator tests
+        run: |
+          blood test std/rt/buf_tests.blood
+          blood test std/rt/buf_realloc_tests.blood std/rt/str_tests.blood std/rt/arena_tests.blood std/rt/slab_tests.blood

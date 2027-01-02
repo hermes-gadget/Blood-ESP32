@@ -63,8 +63,10 @@ panic dump is the evidence. A tidy abort or message writer is future work.
   `buf_len0 = 0`, `buf_push_len = 1`, `buf_one_len = 1` and `blood_heap_sum(50) = 1225`
   (`std.buf.new<i32>()` + 50 `push`es + sum, allocating from the ESP-IDF heap). Source:
   `examples/esp32s3-heap-demo`; log: [docs/evidence/heap-demo.log](evidence/heap-demo.log). Built
-  with `--opt 0` and a compiler-matched std store: at `--opt 1` or higher esp-clang 21.1.3 still
-  crashes in PEI (`Cannot scavenge register` in `blood$std.rt.slab_free`). Rebuilt from the
+  with `--opt 0` and a compiler-matched std store: at `--opt 1` or higher that demo build with
+  esp-clang 21.1.3 crashed in PEI (`Cannot scavenge register` in `blood$std.rt.slab_free`; the
+  later compiler revision in the M5 section below builds the companion firmware at `--opt s`).
+  Rebuilt from the
   completed example project (its own C shim and CMake files) and run again on the board:
   `blood_heap_demo.bin`, 236,784 bytes, MD5 `d4db68f5828f3dea3e3e3256cc9d6ca8`, same
   `blood_heap_sum(50) = 1225` — [heap-demo-example.log](evidence/heap-demo-example.log).
@@ -84,31 +86,50 @@ panic dump is the evidence. A tidy abort or message writer is future work.
 ## Heap alignment on ESP-IDF (M5 companion firmware)
 
 The MeshBlood Heltec V4 companion firmware (a Blood role loop over an ESP-IDF shim) exposed an
-allocator assumption the small heap demo did not: `std.rt` assumes every host block is 16-byte
-aligned, while ESP-IDF `malloc` only guarantees 4-byte alignment (`UNALIGNED_MEM_ALIGNMENT_BYTES`
-in `components/heap/heap_caps_base.c`; `malloc` → `heap_caps_malloc_default` →
-`heap_caps_aligned_alloc_base(4, ...)`). The 32-bit Xtensa target uses `std.os.target_os()` tag 3
-(shared with freestanding wasm32), where `std.rt.buf_free_sized` and `std.rt.str` trap
-`TRAP_DOUBLE_FREE` for any non-zero address with `(addr & 7) != 0`. A validly malloc'd block whose
-address ended in `4` or `0xc` therefore trapped `__blood_trap_double_free` inside
-`buf_free_sized` during `CompanionNode.begin` at `--opt s`/`z`/`1`.
+allocator assumption the small heap demo did not: `std.rt`'s buffer and string allocator assumes
+each host block is 16-byte aligned, while ESP-IDF `malloc` only guarantees 4-byte alignment
+(`UNALIGNED_MEM_ALIGNMENT_BYTES` in `components/heap/heap_caps_base.c`; `malloc` →
+`heap_caps_malloc_default` → `heap_caps_aligned_alloc_base(4, ...)`). The 32-bit Xtensa target
+uses `std.os.target_os()` tag 3 (shared with the two wasm32 targets, freestanding
+`wasm32-unknown-unknown` and `wasm32-wasi`: `compiler/codegen/target_profile.blood` maps
+`.Wasi | .Unknown => 3`), where `std.rt.buf_free_sized` and `std.rt.str` trap `TRAP_DOUBLE_FREE`
+for any non-zero address with `(addr & 7) != 0`. A validly malloc'd block whose address ended in
+`4` or `0xc` therefore trapped `__blood_trap_double_free` inside `buf_free_sized` during
+`CompanionNode.begin` at `--opt s`/`z`/`1`.
 
-Fix (one commit, `std/rt/buf.blood` + `std/rt/str.blood`): on tag 3 every runtime allocation
-requests at least 16-byte alignment through `posix_memalign`; the zero-filled allocation path
-zeroes a `buf_block` instead of calling `calloc`; `buf_reallocs_flags` refuses the host `realloc`
-(which can move a block to a four-byte boundary) so growth keeps its alignment through the
-existing allocate/copy/free arm. Tag 3's only other user is freestanding wasm32, whose allocator
-already returns 16-byte aligned blocks (the change is behaviour-preserving there; its in-place
-`realloc` growth becomes copy growth). All double-free traps are unchanged. `std/rt/buf_tests`
-gains an uneven-size alignment/zero-fill/growth regression (host suite 143 passed).
+Fix (one commit, `std/rt/buf.blood`; `std/rt/str.blood` only changes comments): on tag 3 every
+`std.rt` buffer and string block allocation requests at least 16-byte alignment through
+`posix_memalign`; the zero-filled allocation path zeroes a `buf_block` instead of calling
+`calloc`; `buf_reallocs_flags` refuses the host `realloc` (which can move a block to a four-byte
+boundary) so growth keeps its alignment through the existing allocate/copy/free arm. Tag 3's
+other users: freestanding `wasm32-unknown-unknown`, whose allocator already returns 16-byte
+aligned blocks, and `wasm32-wasi` (a hosted target on the shared runtime; not built or tested
+for this change). On wasm this is behaviour-preserving, but not cost-free: every tag-3 allocation
+goes through the out-of-line `rt_host_alloc_aligned` → `posix_memalign` wrapper, zero-filled
+blocks are fully `memset`, and in-place `realloc` growth becomes copy growth. All double-free
+traps are unchanged. `std/rt/buf_tests` gains an uneven-size alignment/zero-fill/growth
+regression (host suite: `buf_tests` 143 passed, `buf_realloc_tests` + `str_tests` + `arena_tests`
++ `slab_tests` 107 passed; both suites now also run in `scripts/smoke.sh` and CI).
 
-Verified on the Heltec V4 with the MeshBlood companion firmware at `--opt s` (compiler built from
-this branch with esp-clang 21.1.3; app `meshblood_companion.bin`, 2,038,048 bytes, MD5
-`8363700c70806e0fbd982c6ffbacb178`): after the boot banner, `CompanionNode.begin` returns and the
+Scope: this commit covers the `std.rt` buffer/string allocator only (`rt_alloc`,
+`rt_host_alloc_aligned`, `buf_*`, `str_wasm_alloc`). Other tag-3 allocation paths still call
+ESP-IDF's 4-byte-aligned `malloc` on Xtensa — `@__blood_cell_alloc` in
+`compiler/llvm/runtime/freestanding.blood` for alignments 8 and 16, `host_cell_alloc_into`, the
+raw `std.rt.cell_alloc` intrinsic and the arena segment base. None reaches `buf_free_sized`;
+they are tracked separately in issue #16.
+
+Verified on the Heltec V4 with the MeshBlood companion firmware at `--opt s` (Blood-ESP32
+compiler built from this branch at `9930e6411` with esp-clang 21.1.3; MeshBlood firmware shell
+`d4649b3` plus the two temporary markers below, hence `App version: d4649b3-dirty` in the
+capture; app `meshblood_companion.bin`, 2,038,048 bytes, MD5
+`8363700c70806e0fbd982c6ffbacb178` from the build output of that image — the serial capture
+itself has no size or MD5 line): after the boot banner, `CompanionNode.begin` returns and the
 role loop (`app_step` + serial pump + storage flush) runs continuously — [the capture](evidence/m5-heap-alignment.log)
-shows `MB:BEGIN-OK` then a 1 Hz `MB:HB` heartbeat for 20 seconds with no trap or reset. Those
-two markers were temporary `serial_write` calls in MeshBlood's firmware shell (not committed
-there); before this fix the same firmware trapped inside `CompanionNode.begin`.
+shows `MB:BEGIN-OK` then 19 `MB:HB` beats at 1 Hz (about 20 s; the capture has no timestamps)
+with no trap or reset. Those two markers were temporary `serial_write` calls in MeshBlood's
+firmware shell (not committed there). The pre-fix failure (the same firmware trapping inside
+`CompanionNode.begin`) was observed on the board through the serial console but no pre-fix
+capture is committed.
 
 ## Cold power-on boot
 
