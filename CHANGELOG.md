@@ -18,6 +18,10 @@
   built compiler (143 + 107 passed); recorded in `docs/regression-status.md`.
 - `docs/evidence/m5-heap-alignment.log`: CRLF line endings normalised to LF and a trailing space
   removed; no content change.
+- `docs/evidence/m5-heap-alignment-recheck.log`: compiler and std store rebuilt from this
+  revision, MeshBlood `12c5ace` re-linked at `--opt s` (app 2,038,624 bytes, MD5
+  `9159f5e0e353e14d93832f56451adf8e`), flashed, reset; `CMD_DEVICE_QUERY` answered
+  `RESP_CODE_DEVICE_INFO`.
 
 ## 0.0.14 — 2027-01-02 (Xtensa heap alignment: 16-byte allocations on ESP-IDF's 4-byte malloc)
 

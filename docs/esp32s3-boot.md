@@ -131,6 +131,12 @@ firmware shell (not committed there). The pre-fix failure (the same firmware tra
 `CompanionNode.begin`) was observed on the board through the serial console but no pre-fix
 capture is committed.
 
+Re-checked on the board after the review-fix commit `67e95eef8` (comments, dead-code cleanup and
+tests/docs/smoke only): the compiler and std store were rebuilt from that revision, MeshBlood
+`12c5ace` was re-linked at `--opt s` (app `meshblood_companion.bin`, 2,038,624 bytes, MD5
+`9159f5e0e353e14d93832f56451adf8e`), flashed and reset; `CMD_DEVICE_QUERY` answered
+`RESP_CODE_DEVICE_INFO` — [m5-heap-alignment-recheck.log](evidence/m5-heap-alignment-recheck.log).
+
 ## Cold power-on boot
 
 The board's USB port is on a shared hub that cannot be switched, so a cold boot needs a hand
