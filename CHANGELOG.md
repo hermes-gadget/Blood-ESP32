@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.0.14 — 2027-01-02 (Xtensa heap alignment: 16-byte allocations on ESP-IDF's 4-byte malloc)
+
+- `std/rt/buf.blood`, `std/rt/str.blood`: ESP-IDF `malloc` only guarantees 4-byte alignment
+  (`UNALIGNED_MEM_ALIGNMENT_BYTES`), so a valid host block could sit at 4 mod 8 on the shared
+  `target_os() == 3` tag and `buf_free_sized`'s `(addr & 7) != 0` guard trapped
+  `TRAP_DOUBLE_FREE` (seen on the Heltec V4 during MeshBlood's `CompanionNode.begin`). On tag 3
+  the runtime now requests at least 16-byte alignment via `posix_memalign`, zeroes a `buf_block`
+  instead of calling `calloc`, and refuses host `realloc` (growth copies through the existing
+  allocate/copy/free arm). wasm32 freestanding already returns 16-byte aligned blocks, so the
+  change is behaviour-preserving there apart from copy growth. The double-free traps stay.
+- `std/rt/buf_tests.blood`: uneven-size alignment, zero-fill and growth regression (host 143
+  passed; `std/rt/buf_realloc_tests`, `str_tests`, `arena_tests`, `slab_tests` 107 passed).
+- Verified on the Heltec V4: MeshBlood companion firmware at `--opt s` completes
+  `CompanionNode.begin` and runs the role loop with a 1 Hz heartbeat for 20 s —
+  `docs/evidence/m5-heap-alignment.log`, `docs/esp32s3-boot.md`.
+
 ## 0.0.13 — 2027-01-01 (M1 review 3 fixes: cold-boot log validation, smoke exit status, clean-build cold-boot records)
 
 - `examples/esp32s3-coldboot-record/main/main.c`: a malformed stored log is zeroed before use

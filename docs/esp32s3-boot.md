@@ -81,6 +81,35 @@ panic dump is the evidence. A tidy abort or message writer is future work.
 - **The exact RF front-end variant of the board is not confirmed**; the demo images never touch
   the radio, so nothing here depends on it ([device identity](evidence/device-identity.log)).
 
+## Heap alignment on ESP-IDF (M5 companion firmware)
+
+The MeshBlood Heltec V4 companion firmware (a Blood role loop over an ESP-IDF shim) exposed an
+allocator assumption the small heap demo did not: `std.rt` assumes every host block is 16-byte
+aligned, while ESP-IDF `malloc` only guarantees 4-byte alignment (`UNALIGNED_MEM_ALIGNMENT_BYTES`
+in `components/heap/heap_caps_base.c`; `malloc` → `heap_caps_malloc_default` →
+`heap_caps_aligned_alloc_base(4, ...)`). The 32-bit Xtensa target uses `std.os.target_os()` tag 3
+(shared with freestanding wasm32), where `std.rt.buf_free_sized` and `std.rt.str` trap
+`TRAP_DOUBLE_FREE` for any non-zero address with `(addr & 7) != 0`. A validly malloc'd block whose
+address ended in `4` or `0xc` therefore trapped `__blood_trap_double_free` inside
+`buf_free_sized` during `CompanionNode.begin` at `--opt s`/`z`/`1`.
+
+Fix (one commit, `std/rt/buf.blood` + `std/rt/str.blood`): on tag 3 every runtime allocation
+requests at least 16-byte alignment through `posix_memalign`; the zero-filled allocation path
+zeroes a `buf_block` instead of calling `calloc`; `buf_reallocs_flags` refuses the host `realloc`
+(which can move a block to a four-byte boundary) so growth keeps its alignment through the
+existing allocate/copy/free arm. Tag 3's only other user is freestanding wasm32, whose allocator
+already returns 16-byte aligned blocks (the change is behaviour-preserving there; its in-place
+`realloc` growth becomes copy growth). All double-free traps are unchanged. `std/rt/buf_tests`
+gains an uneven-size alignment/zero-fill/growth regression (host suite 143 passed).
+
+Verified on the Heltec V4 with the MeshBlood companion firmware at `--opt s` (compiler built from
+this branch with esp-clang 21.1.3; app `meshblood_companion.bin`, 2,038,048 bytes, MD5
+`8363700c70806e0fbd982c6ffbacb178`): after the boot banner, `CompanionNode.begin` returns and the
+role loop (`app_step` + serial pump + storage flush) runs continuously — [the capture](evidence/m5-heap-alignment.log)
+shows `MB:BEGIN-OK` then a 1 Hz `MB:HB` heartbeat for 20 seconds with no trap or reset. Those
+two markers were temporary `serial_write` calls in MeshBlood's firmware shell (not committed
+there); before this fix the same firmware trapped inside `CompanionNode.begin`.
+
 ## Cold power-on boot
 
 The board's USB port is on a shared hub that cannot be switched, so a cold boot needs a hand

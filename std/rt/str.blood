@@ -2,9 +2,8 @@
 /// Static literals and legacy borrowed slices carry `cap == 0`. New borrowed slices carry
 /// `STR_CAP_BORROWED`: neither is freed or mutated in place, but only the latter clones deeply.
 /// Owned heap strings carry signed `cap > 0` with `data == alloc_base` always.
-/// On freestanding `wasm32` (`std.os.target_os() == 3u8`) a block is one host allocation, taken,
-/// grown, and returned through `rt_alloc`/`RtSys.realloc`/`rt_free`: no thread cache, slab, scrub
-/// or environment read is reachable from a `str` there.
+/// On tag 3 (wasm32 and ESP32-S3), strings use aligned blocks and grow by copying
+/// the live prefix before freeing the previous block. There is no thread cache.
 namespace std.rt;
 
 pub const STR_CAP_BORROWED: u64 = 0xB000_0000_0000_0000u64;

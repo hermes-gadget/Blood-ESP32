@@ -9,9 +9,9 @@
 /// With the cache on, the 32- and 64-byte classes carve their fresh blocks from slabs
 /// ([[slab_take]]); every other block is one host allocation of its own size. A block goes back
 /// through [[block_release]], which tells a slab's block from the host's by its address alone ([[slab_holds]]), so neither
-/// ever reaches the wrong allocator and a free reads no memory to decide. On freestanding `wasm32`
-/// (`std.os.target_os() == 3u8`), `prune_target_blocks` folds the POSIX slab/cache/sanitizer paths
-/// out so allocation, growth, and release go straight to the freestanding wasm32 allocator.
+/// ever reaches the wrong allocator and a free reads no memory to decide. Tag 3 covers both
+/// wasm32 and ESP32-S3. Neither uses the host cache. Request alignment explicitly because
+/// ESP-IDF's default heap can return addresses that are only four-byte aligned.
 namespace std.rt;
 
 /// The thread's flag word (`TLS_FLAGS`) without its sanitizer bits (0 and 29-31): bits 1-28.
@@ -51,7 +51,7 @@ pub const BUF_BLOCK_ALIGN: u64 = 64u64;
 /// The alignment a block of `elem_size`-byte items needs. An item's size is a multiple of its
 /// alignment, so the size's lowest set bit bounds it; capped at [[BUF_BLOCK_ALIGN]], and at least
 /// `malloc`'s 16. Only an item whose size is a multiple of 32 asks for more than `malloc` gives,
-/// so bytes, strings and word-sized items never pay `posix_memalign` (+23% instructions on a
+/// so on native POSIX, bytes, strings and word-sized items avoid `posix_memalign` (+23% instructions on a
 /// JSON decode when every fresh block did).
 @inline(always)
 @overflow(wrap)
@@ -62,8 +62,8 @@ pub fn item_align(elem_size: u64) -> u64 {
 
 /// Allocates a non-slab host block of `bytes` bytes aligned to `align`, or zero on failure.
 /// On Windows every non-slab runtime block routes through `_aligned_malloc`/`_aligned_free` so
-/// CRT heap provenance never mixes; on POSIX/WASM `align <= 16` uses `malloc` (`rt_alloc_host`) and
-/// wider alignments use `posix_memalign` (`free` takes either).
+/// CRT heap provenance never mixes. Native POSIX malloc supplies 16-byte alignment. Tag 3
+/// always requests at least 16 from posix_memalign; free takes either kind of block.
 /// Registered in `compiler.unit_name_is_step_uncounted` (called by [[arena_block_new]]): calls only
 /// intrinsics, externs, and [[win_opt_ptr_raw_uncounted]].
 @cold
@@ -74,12 +74,13 @@ pub fn rt_host_alloc_aligned(bytes: u64, align: u64) -> u64 {
         if (eff_align & (eff_align - 1u64)) != 0u64 { return 0u64 }
         let eff_bytes: u64 = if bytes == 0u64 { 1u64 } else { bytes };
         std.rt.win_opt_ptr_raw_uncounted(provide { std.rt.WinRtSys } { std.rt.WinRtSys.aligned_malloc(eff_bytes, eff_align) })
-    } else if align <= 16u64 {
+    } else if std.os.target_os() != 3u8 && align <= 16u64 {
         rt_alloc_host(bytes)
     } else {
         provide { std.rt.RtSys } {
             let mem: u64 = 0u64;
-            let rc: i32 = std.rt.RtSys.posix_memalign(mut mem, align, bytes);
+            let min_align: u64 = if align < 16u64 { 16u64 } else { align };
+            let rc: i32 = std.rt.RtSys.posix_memalign(mut mem, min_align, bytes);
             if rc != 0 { 0u64 } else { mem }
         }
     }
@@ -87,10 +88,11 @@ pub fn rt_host_alloc_aligned(bytes: u64, align: u64) -> u64 {
 
 /// The runtime's `malloc`: a 16-byte aligned block of `bytes` bytes, or zero when the host refuses.
 /// `BLOOD_RT_GUARD=1` sends it to the page-guarded vault (`std/rt_guard.blood`), which answers
-/// zero only when the host refused the reservation; every other mode takes the host's `malloc`.
+/// zero only when the host refused the reservation. Tag 3 requests explicit alignment.
 @overflow(trap)
 pub fn rt_alloc(bytes: u64) -> u64 {
-    if std.os.target_os() != 3u8 && (rt_sanitize_flags() & CACHE_GUARD_ON) != 0u64 {
+    if std.os.target_os() == 3u8 { return rt_host_alloc_aligned(bytes, 16u64) }
+    if (rt_sanitize_flags() & CACHE_GUARD_ON) != 0u64 {
         let guarded: u64 = rt_guard_alloc(bytes, 16u64);
         if guarded != 0u64 { return guarded }
     }
@@ -2872,7 +2874,7 @@ pub fn buf_alloc_checked_aligned(want: u64, elem_size: u64, elem_align: u64, sit
 }
 
 /// [[buf_alloc_checked]]'s block for `want` items, every byte zero: `std.buf.filled`'s buffer when
-/// it starts from a scalar zero. A block of [[BUF_ZERO_CALLOC_MIN]] bytes or more, needing no more
+/// it starts from a scalar zero. On native POSIX a block of [[BUF_ZERO_CALLOC_MIN]] bytes or more, needing no more
 /// than `malloc`'s 16-byte alignment and with no sanitizer on, is the host's `calloc`, which can
 /// hand back pages it never wrote; every other block comes from the cache, which may hold a freed
 /// block's bytes, and is zeroed here (`BLOOD_RT_SCRUB=1`'s `0xDD` and `BLOOD_RT_NOCACHE=1`'s
@@ -2885,24 +2887,13 @@ pub fn buf_alloc_zeroed_buf(want: u64, elem_size: u64, site: u64) -> u64 {
 @overflow(trap)
 pub fn buf_alloc_zeroed_buf_aligned(want: u64, elem_size: u64, elem_align: u64, site: u64) -> u64 {
     let (_, total): (u64, u64) = buf_alloc_spanned(want, elem_size, site);
-    if std.os.target_os() == 2u8 {
+    // Neither IDF calloc nor Windows calloc supplies our aligned-block contract.
+    if std.os.target_os() >= 2u8 {
         let fresh: u64 = buf_block(total, elem_align);
         if fresh == 0u64 { rt_trap(TRAP_ARENA_OUT_OF_MEMORY, site) }
         buf_heap_bytes_add(total);
         zero_bytes(fresh, total);
         return fresh
-    }
-    if std.os.target_os() == 3u8 {
-        let raw: u64 = if elem_align <= 16u64 {
-            provide { std.rt.RtSys } { std.rt.RtSys.calloc(total, 1u64) }
-        } else {
-            let fresh: u64 = block_fresh(total, elem_align);
-            if fresh != 0u64 { zero_bytes(fresh, total) }
-            fresh
-        };
-        if raw == 0u64 { rt_trap(TRAP_ARENA_OUT_OF_MEMORY, site) }
-        buf_heap_bytes_add(total);
-        return raw
     }
     let align: u64 = elem_align;
     let flags: u64 = rt_sanitize_flags();
@@ -3115,10 +3106,9 @@ priv const DARWIN_REALLOC_MAX_BYTES: u64 = 2_097_152
 @inline(always)
 @overflow(wrap)
 priv fn buf_reallocs_flags(data: u64, cap: u64, new_cap: u64, elem_size: u64, elem_align: u64, flags: u64) -> bool {
-    if std.os.target_os() == 2u8 { return false }
-    if std.os.target_os() == 3u8 {
-        return data != 0u64 && cap != 0u64 && (cap | new_cap | elem_size) < 4294967296u64 && elem_align <= 16u64
-    }
+    // IDF realloc can move an aligned allocation to a four-byte boundary. Use
+    // buf_resize_aligned's existing allocate/copy/free arm, also for strings.
+    if std.os.target_os() >= 2u8 { return false }
     if data == 0u64 || cap == 0u64 || (cap | new_cap | elem_size) >= 4294967296u64
         || elem_align > 16u64
         || (flags & (CACHE_SAN_INIT | CACHE_SAN_ACTIVE)) != CACHE_SAN_INIT {
@@ -3145,7 +3135,7 @@ priv fn buf_reallocs_flags(data: u64, cap: u64, new_cap: u64, elem_size: u64, el
 /// is the result; the item needs no more than `malloc`'s 16-byte alignment; and no sanitizer is on
 /// (`BLOOD_RT_SCRUB=1` fills a block before its free, `BLOOD_RT_NOCACHE=1` keeps plain
 /// `malloc`/`free`, and a stale pointer to a grown block must stay detectably freed), nor unread
-/// yet. Always `false` on Windows: MSVC `_aligned_realloc` requires matching the original
+/// yet. Tag 3 grows by copying to preserve alignment. Always `false` on Windows: MSVC `_aligned_realloc` requires matching the original
 /// allocation alignment, so Windows grows through fresh-block-and-copy. On macOS, cross-size
 /// resizes where both spans exceed [[DARWIN_REALLOC_MAX_BYTES]] also return `false` so each
 /// huge block returns to its own reusable slot instead of accumulating dirty `MALLOC_LARGE` pages.
@@ -3223,7 +3213,7 @@ priv fn buf_resize_take_warm(data: u64, cap: u64, keep: u64, new_cap: u64, k: u6
 /// past a block; a caller whose `keep` fits both blocks is unchanged.
 @overflow(trap)
 priv fn buf_resize_aligned(data: u64, cap: u64, keep: u64, new_cap: u64, k: u64, elem_size: u64, elem_align: u64, site: u64, flags: u64) -> u64 {
-    if std.os.target_os() != 2u8 && buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, flags) {
+    if std.os.target_os() < 2u8 && buf_reallocs_flags(data, cap, new_cap, elem_size, elem_align, flags) {
         if std.os.target_os() != 3u8
             && k >= BUF_CACHE_CELL_CLASSES && k < BUF_CACHE_CLASSES
             && (flags & CACHE_PROF_SITES_ON) == 0u64 {
