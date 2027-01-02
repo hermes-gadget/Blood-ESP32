@@ -3,6 +3,29 @@
 /// `BLOOD_RT_SCRUB=1` / `BLOOD_RT_NOCACHE=1` sanitizers.
 namespace std.rt;
 
+// Keeps several uneven allocations live together so a four-byte-aligned host
+// (ESP-IDF's malloc) fails the 16-byte checks. On the host (target_os() == 0)
+// this checks the shared alignment contract, not the tag-3 branch, which only
+// runs when the suite is built for a tag-3 target.
+test "runtime heap alignment survives zero fill and growth" {
+    for n in 17u64..50u64 {
+        let a = rt_alloc(n)
+        let b = buf_alloc_exact_buf(n, 1u64, 0u64)
+        let c = buf_alloc_zeroed_buf(n, 1u64, 0u64)
+        assert a != 0 && b != 0 && c != 0
+        assert ((a | b | c) & 15u64) == 0
+        for i in 0..n { assert rt_load_u8(c, i) == 0u8 }
+        rt_store_u8(c, n - 1, 91u8)
+        let (d, cap) = buf_grow_val(c, n, n, 1u64, 0u64)
+        assert d != 0 && (d & 15u64) == 0 && cap > n
+        assert rt_load_u8(d, n - 1) == 91u8
+        assert rt_load_u64(d, cap) == 0
+        buf_free_sized(d, cap, 1u64)
+        buf_free_sized(b, n, 1u64)
+        rt_free(a)
+    }
+}
+
 /// A malloc'd headerless block holding `len` u64 items `1..=len` at offset 0 (like static `.rodata`
 /// with `cap == 0` in the handle).
 priv fn const_block(len: u64) -> u64 {

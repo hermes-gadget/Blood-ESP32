@@ -2,9 +2,8 @@
 /// Static literals and legacy borrowed slices carry `cap == 0`. New borrowed slices carry
 /// `STR_CAP_BORROWED`: neither is freed or mutated in place, but only the latter clones deeply.
 /// Owned heap strings carry signed `cap > 0` with `data == alloc_base` always.
-/// On freestanding `wasm32` (`std.os.target_os() == 3u8`) a block is one host allocation, taken,
-/// grown, and returned through `rt_alloc`/`RtSys.realloc`/`rt_free`: no thread cache, slab, scrub
-/// or environment read is reachable from a `str` there.
+/// On tag 3 (wasm32 and ESP32-S3), strings use aligned blocks and grow by copying
+/// the live prefix before freeing the previous block. There is no thread cache.
 namespace std.rt;
 
 pub const STR_CAP_BORROWED: u64 = 0xB000_0000_0000_0000u64;
@@ -83,9 +82,10 @@ priv fn str_block_for(n: u64, site: u64) -> u64 {
     fresh
 }
 
-/// A freestanding `wasm32` block for `n` payload bytes and its usable capacity: one host
-/// allocation of the class's span plus its trailing guard word, zeroed, charged to the heap budget
-/// at `site`. That target has no thread cache, slab, scrub or environment read to consult.
+/// A tag-3 block (freestanding `wasm32-unknown` or ESP32-S3) for `n` payload bytes and its usable
+/// capacity: one host allocation of the class's span plus its trailing guard word, zeroed, charged
+/// to the heap budget at `site`. Those targets have no thread cache, slab, scrub or environment
+/// read to consult.
 @overflow(trap)
 priv fn str_wasm_alloc(n: u64, site: u64) -> (u64, u64) {
     let ncap: u64 = buf_bytes_cap(n);
@@ -514,10 +514,10 @@ pub fn str_push_bytes(place: u64, q: u64, n: u64, site: u64) -> str {
 }
 
 /// Grows an owned, uncached heap `str` block (`cap > BUF_CACHE_CLASS_MAX - BUF_GUARD_BYTES`, or
-/// any owned heap block on `wasm32`, with `len <= cap < total < BUF_CAP_LIMIT`) through
-/// [[buf_resize_aligned]], letting the host allocator resize in place or remap pages instead of
-/// keeping both blocks live. Preserves `0..len`, zeroes the trailing guard word at `ncap`, and
-/// returns `(fresh, ncap)`.
+/// any owned heap block on tag 3, with `len <= cap < total < BUF_CAP_LIMIT`) through
+/// [[buf_resize_aligned]]: on native POSIX the host allocator can resize in place or remap pages
+/// instead of keeping both blocks live; on tag 3 the block is copied to a fresh aligned one.
+/// Preserves `0..len`, zeroes the trailing guard word at `ncap`, and returns `(fresh, ncap)`.
 @cold
 @overflow(trap)
 priv fn str_realloc_uncached(p: u64, len: u64, cap: u64, total: u64, site: u64) -> (u64, u64) {
@@ -543,7 +543,7 @@ priv fn str_push_grow(p: u64, len: u64, cap: u64, q: u64, n: u64, site: u64) -> 
         }
         let total = len + n
         if total > cap {
-            // Rebase a slice inside the live prefix after realloc; raw callers pointing into
+            // Rebase a slice inside the live prefix after the resize; raw callers pointing into
             // spare or guard bytes past len keep the copy-before-free path below.
             let in_block = q >= p && q - p < cap + BUF_GUARD_BYTES
             let in_live = in_block && q - p <= len && n <= len - (q - p)

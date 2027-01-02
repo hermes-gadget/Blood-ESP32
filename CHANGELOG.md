@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.0.15 — 2027-01-02 (heap-alignment review fixes: doc scope, evidence provenance, test reachability)
+
+- `docs/esp32s3-boot.md`, `CHANGELOG.md`: tag 3's wasm32 membership (freestanding
+  `wasm32-unknown-unknown` and `wasm32-wasi`, `target_profile.blood` `.Wasi | .Unknown => 3`); the
+  alignment claim scoped to `std.rt` buffer/string blocks (other tag-3 paths still use ESP-IDF's
+  4-byte `malloc`, tracked in issue #16); the wasm cost (out-of-line wrapper, full `memset`,
+  copy growth; no wasm build/test run); evidence provenance (app size/MD5 are from the build
+  output, not the capture; 19 heartbeats ≈ 20 s with no timestamps; pre-fix failure was
+  controller-observed, no pre-fix log committed); the `--opt 1` PEI note qualified to that demo
+  build.
+- `std/rt/buf.blood`, `std/rt/str.blood`, `std/rt/buf_tests.blood`: dead tag-3 test in
+  `buf_resize_aligned`, duplicate tag in `buf_reallocs_aligned` and stale wasm32-only comments
+  cleaned up; the new test's comment says it covers the host (tag 0) path, not the tag-3 branch.
+- `scripts/smoke.sh`, `.github/workflows/host-checks.yml`: `std/rt/buf_tests.blood` and
+  `std/rt/buf_realloc_tests.blood` + `str_tests` + `arena_tests` + `slab_tests` now run with the
+  built compiler (143 + 107 passed); recorded in `docs/regression-status.md`.
+- `docs/evidence/m5-heap-alignment.log`: CRLF line endings normalised to LF and a trailing space
+  removed; no content change.
+- `docs/evidence/m5-heap-alignment-recheck.log`: compiler and std store rebuilt from this
+  revision, MeshBlood `12c5ace` re-linked at `--opt s` (app 2,038,624 bytes, MD5
+  `9159f5e0e353e14d93832f56451adf8e`), flashed, reset; `CMD_DEVICE_QUERY` answered
+  `RESP_CODE_DEVICE_INFO`.
+
+## 0.0.14 — 2027-01-02 (Xtensa heap alignment: 16-byte allocations on ESP-IDF's 4-byte malloc)
+
+- `std/rt/buf.blood` (and a comment-only change in `std/rt/str.blood`): ESP-IDF `malloc` only
+  guarantees 4-byte alignment (`UNALIGNED_MEM_ALIGNMENT_BYTES`), so a valid host block could sit
+  at 4 mod 8 on the shared `target_os() == 3` tag and `buf_free_sized`'s `(addr & 7) != 0` guard
+  trapped `TRAP_DOUBLE_FREE` (seen on the Heltec V4 during MeshBlood's `CompanionNode.begin`).
+  On tag 3 the `std.rt` buffer/string allocator now requests at least 16-byte alignment via
+  `posix_memalign`, zeroes a `buf_block` instead of calling `calloc`, and refuses host `realloc`
+  (growth copies through the existing allocate/copy/free arm). Tag 3 is shared with freestanding
+  `wasm32-unknown-unknown` (allocator already 16-byte aligned; behaviour-preserving apart from
+  copy growth) and `wasm32-wasi` (hosted runtime; not built or tested for this change). The
+  double-free traps stay. Other tag-3 allocation paths outside `std.rt` still use ESP-IDF's
+  4-byte-aligned `malloc` on Xtensa — tracked in issue #16.
+- `std/rt/buf_tests.blood`: uneven-size alignment, zero-fill and growth regression (host 143
+  passed; `std/rt/buf_realloc_tests`, `str_tests`, `arena_tests`, `slab_tests` 107 passed).
+- Verified on the Heltec V4: MeshBlood companion firmware at `--opt s` completes
+  `CompanionNode.begin` and runs the role loop for about 20 s (19 1 Hz heartbeats in the
+  committed capture) — `docs/evidence/m5-heap-alignment.log`, `docs/esp32s3-boot.md`.
+
 ## 0.0.13 — 2027-01-01 (M1 review 3 fixes: cold-boot log validation, smoke exit status, clean-build cold-boot records)
 
 - `examples/esp32s3-coldboot-record/main/main.c`: a malformed stored log is zeroed before use

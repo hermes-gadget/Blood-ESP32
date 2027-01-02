@@ -2,8 +2,9 @@
 # Clean-checkout smoke test for Blood-ESP32 (Linux x86_64).
 #
 #   scripts/smoke.sh            # downloads the pinned seed compiler, builds the fork,
-#                               # checks the Xtensa files, runs the Xtensa runtime tests
-#                               # and the 7-file host suite (prints the pass/fail line)
+#                               # checks the Xtensa files, runs the Xtensa runtime tests,
+#                               # the std/rt allocator tests and the 7-file host suite
+#                               # (prints the pass/fail line)
 #   BLOOD_CC=/path/to/esp-clang/bin/clang scripts/smoke.sh
 #                               # ... and also builds examples/esp32s3-idf-hello's staticlib
 #
@@ -37,6 +38,10 @@ echo "== check the Xtensa target files"
 
 echo "== Xtensa runtime tests"
 "$WORK/blood-esp32" test compiler/llvm/llvm_xtensa_rt_tests.blood
+
+echo "== std/rt heap alignment and allocator tests"
+"$WORK/blood-esp32" test std/rt/buf_tests.blood
+"$WORK/blood-esp32" test std/rt/buf_realloc_tests.blood std/rt/str_tests.blood std/rt/arena_tests.blood std/rt/slab_tests.blood
 
 echo "== host regression suite (documented host/env baseline: 94 passed, 39 failed)"
 SUITE_LOG="$WORK/host-suite.log"
