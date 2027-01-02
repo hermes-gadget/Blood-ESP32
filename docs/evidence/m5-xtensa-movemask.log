@@ -1,0 +1,98 @@
+# Xtensa movemask fix (Blood-ESP32 issue #17), 2027-01-02
+
+Board: Heltec WiFi LoRa 32 V4 (ESP32-S3, rev v0.2), /dev/ttyACM0 on hermes-portable.
+Toolchain: ESP-IDF v6.1.1, esp-clang 21.1.3 (esp-21.1.3_20260408), Blood-ESP32 working
+tree on 1c8f0842b. Compiler: `blood build --dev blood.drive.main -o /tmp/blood-m5h3`
+(seed blood 0.0.29). Std store for the new compiler: `blood build --std-store
+/tmp/stdstore-m5h3` (host clang 18.1.3, 395 source files sealed). The board probe is a
+scratch ESP-IDF app (`mmprobe`) linking a Blood staticlib built with `--target esp32s3
+--opt s`; all probe functions take a runtime seed so LLVM cannot constant-fold the vector
+paths.
+
+## Defect (compiler 1c8f0842b, /tmp/blood-m5h2)
+
+    MMPROBE findlit15=4 findlit17=999 findlit19=999 findlit2b=5
+    MMPROBE findbyte=20 scalar16=4
+    MMPROBE maskrt=0 mask32rt=0 anytz=-1 orrt=0 roundtrip=21845
+
+- findlit15 = 4 but findlit17/19 = 999 (NotFound): str.find with a 1-byte needle on
+  16+-byte haystacks.
+- std.bytes.find_byte over a runtime-built 20-byte buffer: 20 (no hit) instead of 4.
+- Runtime `(v == c).bitmask()` with runtime c and runtime data: 0 instead of 0x5555
+  (16 lanes) and 0 instead of 0x55555555 (32 lanes); OR of three compares: 0 instead
+  of 0x880.
+- (v == 1u8).bitmask() with a constant needle, and from_bitmask -> select round trips,
+  still returned 21845: those shapes folded or lowered correctly, which is why the
+  initial M5 CLI evidence had passed on the 15-byte paths.
+
+Disassembly of the emitted staticlib object (`xtensa-esp32s3-elf-objdump -d`,
+mb_probe_maskrt): the backend scalarises `<16 x i1>` through the Xtensa BR register
+(`rsr.br` / `wsr.br` with `extui ..., 0, 1`), and after writing the lane bit to BR the
+zero-extended value is read from a stale register, so each stored lane value is wrong
+and the packed mask ends up 0. The Bootstrap IR is the generic path:
+`icmp eq <16 x i8>` -> `zext <16 x i1> to <16 x i8>` -> our Movemask lowering
+`trunc <16 x i8> to <16 x i1>` -> `bitcast <16 x i1> to i16`.
+
+## Fix (compiler/llvm/simd/movemask.blood)
+
+`emit_lane_movemask` never forms a wide bool vector on Xtensa: `emit_xtensa_mask_word`
+folds the low bit of each `<W x i8>` lane with scalar `extractelement` + `and i8 ..., 1`
++ `zext` + `shl` + `or` into an i32 accumulator (lane base + k -> bit k); W = 64 builds
+lo/hi words and combines two i64 halves. Same numeric value as `trunc` + `bitcast` on a
+little-endian target; no `<W x i1>` value is created, so the BR-register path never
+runs. Other targets keep the existing generic / NEON / wasm lowering (a new test pins
+the x86-64 path to its 16-lane bool bitcasts).
+
+## After the fix (/tmp/blood-m5h3, same probe source)
+
+    MMPROBE findlit15=4 findlit17=4 findlit19=4 findlit2b=5
+    MMPROBE findbyte=4 scalar16=4
+    MMPROBE maskrt=21845 mask32rt=1431655765 anytz=0 orrt=2176 roundtrip=21845
+    MMPROBE fbmsel=1775
+
+  findlit: 4, 4, 4 (15/17/19 bytes) and 5 (2-byte needle) - matches host.
+  findbyte 4 (runtime 20-byte buffer, byte at index 4).
+  maskrt 21845 = 0x5555; mask32rt 1431655765 = 0x55555555; anytz 0 (mask == 1 and
+  trailing_zeros == 0); orrt 2176 = 0x880 (lanes 7, 11, and the runtime-encoded third);
+  roundtrip 21845; fbmsel 1775 = 11*c + 5*(c+3) for c = 0x6E (bitmask -> select of two
+  runtime vectors, i.e. the from_bitmask/select path also exercised on target).
+
+## Tests
+
+- New: compiler/llvm/llvm_simd_movemask_tests.blood "Xtensa Movemask folds lanes with
+  scalar extracts instead of a wide bool-vector bitcast" - emits the Movemask unit for
+  xtensa w=16/32/64 and asserts the extractelement lane folds and the absence of
+  `trunc <W x i8>` / `bitcast <W x i1>`, and pins the x86-64 SSSE3 units to their
+  16-lane bool bitcasts. `-k Xtensa`: 1 picked, 1 passed.
+- compiler/llvm/llvm_xtensa_rt_tests.blood: 5/5 with /tmp/blood-m5h3.
+- The 7-file LLVM host suite used in docs/regression-status.md: picked=133 executed=128
+  passed=94 failed=39 cached=5 - identical totals to the Phase F baseline (the 39 are
+  the recorded host-environment failures: host clang 18.1.3 where IR judging wants
+  LLVM >= 23). No new failures.
+
+## MeshBlood after the fix (same working day)
+
+- The scalar workaround `meshblood.core.find_byte` was removed: the six call sites
+  (common_cli set split on ' ', device_store path split on '/', companion set_custom_var
+  ':' split, sensor/repeater/room setperm ' ' split) are back to `s.find("x") ?? s.len`
+  as upstream structures them. `blood check` ok; tests/unit 812/812 with /tmp/blood-m5h3
+  and /tmp/stdstore-m5h3.
+- Repeater firmware rebuilt with /tmp/blood-m5h3 (firmware/heltec_v4_repeater,
+  meshblood_repeater.bin 2,864,000 B MD5 d7d46b4d5af1e4367e04c4a2684fa0fc) and flashed;
+  serial console (CR-terminated, 115200):
+      set name MB-LONGNAME-16PLUS  -> OK        (18-byte argument tail, 16+ path)
+      get name                     -> > MB-LONGNAME-16PLUS
+      set name MB-RPT              -> OK
+      get name                     -> > MB-RPT
+      get role                     -> > repeater
+      set radio.fem.rxgain off     -> OK - LoRa FEM RX gain off
+      get radio.fem.rxgain         -> > off
+  Boot markers unchanged: MB:REPEATER OK fem=kct8103l sf=10 bw=250000 cr=5
+  freq=915000000 id=ok idp=189 ... oled=ok bkind=0; MB:OLED main fb=2946537870994215481.
+
+## Not covered
+
+Other wide-bool-vector operations on Xtensa (compared-vector select and from_bitmask
+produced correct results in the probes above; not exhaustively tested for every width).
+The Xtensa LLVM backend miscompile itself is Espressif's; this repository only avoids
+the affected IR shape.

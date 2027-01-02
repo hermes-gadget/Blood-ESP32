@@ -67,3 +67,21 @@ pull request.
 Blood-ESP32 compiler, checks the Xtensa target files, runs the Xtensa runtime tests, the std/rt
 allocator suites (143 + 107 passed) and the 7-file host suite, and — with `BLOOD_CC` set — builds
 the `examples/esp32s3-idf-hello` static library. Writes only under `$TMPDIR/blood-smoke`.
+
+## Xtensa Movemask fix (issue #17)
+
+Compiler `/tmp/blood-m5h3` (built from `1c8f0842b` + the Movemask fix) with its own
+`/tmp/stdstore-m5h3`:
+
+    blood test compiler/llvm/llvm_simd_movemask_tests.blood -k Xtensa
+    ok picked=1 executed=1 passed=1
+    blood test compiler/llvm/llvm_xtensa_rt_tests.blood
+    ok picked=5 executed=5 passed=5
+    blood test compiler/llvm/llvm_wasm_rt_tests.blood compiler/llvm/llvm_xtensa_rt_tests.blood \
+      compiler/llvm/llvm_unit_rt_tests.blood compiler/llvm/llvm_type_glue_tests.blood \
+      compiler/llvm/freestanding_tests.blood compiler/llvm/llvm_p0_tls_cone_tests.blood \
+      compiler/llvm/wasm_trap_latch_tests.blood
+    listed=0 picked=133 executed=128 passed=94 failed=39 skipped=0 refused=0 cached=5
+
+The 39 failures are the same host-environment ones listed above. Device proof and the
+MeshBlood re-run are in [docs/evidence/m5-xtensa-movemask.log](evidence/m5-xtensa-movemask.log).
