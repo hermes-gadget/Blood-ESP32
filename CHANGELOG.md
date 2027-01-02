@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.0.16 — 2027-01-02 (Xtensa Movemask fix: issue #17)
+
+- `compiler/llvm/simd/movemask.blood`: `emit_lane_movemask` no longer forms a wide
+  `<W x i1>` value on Xtensa. `emit_xtensa_mask_word` folds the low bit of each
+  `<W x i8>` lane with scalar `extractelement`/`and`/`zext`/`shl`/`or` into an i32
+  accumulator (W=64: lo/hi words combined into i64), avoiding the Espressif LLVM Xtensa
+  BR-register legalisation that miscompiled `trunc <W x i8> to <W x i1>` +
+  `bitcast <W x i1> to iW` (masks read 0 for W >= 16 on the ESP32-S3). Other targets keep
+  the existing generic / NEON / wasm paths.
+- `compiler/llvm/llvm_simd_movemask_tests.blood`: new test asserts the Xtensa lane-fold
+  IR for w=16/32/64 (no wide bool trunc/bitcast) and pins x86-64 SSSE3 16/32-lane masks
+  to their bool bitcasts.
+- Evidence `docs/evidence/m5-xtensa-movemask.log`: device probe before/after on the Heltec
+  V4 (find 15/17/19-byte haystacks, std.bytes.find_byte, runtime 16/32-lane bitmask, OR of
+  compares, from_bitmask select), esp-clang disassembly observation, LLVM host suite
+  unchanged (94/39), MeshBlood 812/812 with the scalar `find_byte` workaround removed and
+  a repeater CLI `set name MB-LONGNAME-16PLUS` -> OK transcript.
+
 ## 0.0.15 — 2027-01-02 (heap-alignment review fixes: doc scope, evidence provenance, test reachability)
 
 - `docs/esp32s3-boot.md`, `CHANGELOG.md`: tag 3's wasm32 membership (freestanding

@@ -436,3 +436,31 @@ test "x86-64 Movemask followed by bitreverse and bswap or per-byte bitreverse pr
         }
     }
 }
+
+test "Xtensa Movemask folds lanes with scalar extracts instead of a wide bool-vector bitcast" {
+    // Issue #17: Espressif LLVM's Xtensa backend scalarises <W x i1> through its BR register
+    // and miscompiles trunc <W x i8> -> <W x i1> + bitcast <W x i1> -> iW (mask reads 0 for
+    // every W >= 16 on the ESP32-S3). The Xtensa lowering emits extractelement lane folds.
+    let m16 = emit_mask_unit(mask_return_wire(16u32, "xtensa-esp-unknown-elf", 71u64), SimdIsa.Generic, MaskDebug.Off)?
+    assert m16.contains("extractelement <16 x i8>")
+    assert m16.contains("%xtm_lo15a_")
+    assert m16.contains("and i8 %xtm_lo3e_") && m16.contains("shl i32 %xtm_lo3z_")
+    assert !m16.contains("trunc <16 x i8>")
+    assert !m16.contains("bitcast <16 x i1>")
+    let m32 = emit_mask_unit(mask_return_wire(32u32, "xtensa-esp-unknown-elf", 72u64), SimdIsa.Generic, MaskDebug.Off)?
+    assert m32.contains("extractelement <32 x i8>") && m32.contains("%xtm_lo31a_")
+    assert !m32.contains("bitcast <32 x i1>") && !m32.contains("trunc <32 x i8>")
+    let m64 = emit_mask_unit(mask_return_wire(64u32, "xtensa-esp-unknown-elf", 73u64), SimdIsa.Generic, MaskDebug.Off)?
+    assert m64.contains("%xtm_lo31a_") && m64.contains("%xtm_hi31a_")
+    assert m64.contains("extractelement <64 x i8>") && m64.contains("shl i64 %xtm_hi64_")
+    assert !m64.contains("bitcast <64 x i1>") && !m64.contains("trunc <64 x i8>")
+    assert !m64.contains("trunc <32 x i8>")
+    // Other targets keep the generic bitcast path.
+    let x16 = emit_mask_unit(mask_return_wire(16u32, X86_LINUX_TRIPLE, 74u64), SimdIsa.X86Ssse3, MaskDebug.Off)?
+    assert x16.contains("trunc <16 x i8>") && x16.contains("bitcast <16 x i1>")
+    assert !x16.contains("extractelement <16 x i8>")
+    // SSSE3 32-lane masks take the generic half-split path: two 16-lane bool bitcasts.
+    let x32 = emit_mask_unit(mask_return_wire(32u32, X86_LINUX_TRIPLE, 75u64), SimdIsa.X86Ssse3, MaskDebug.Off)?
+    assert x32.contains("bitcast <16 x i1>") && x32.contains("trunc <16 x i8>")
+    assert !x32.contains("extractelement <32 x i8>") && !x32.contains("bitcast <32 x i1>")
+}

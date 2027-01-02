@@ -645,6 +645,32 @@ priv fn emit_neon_pred_movemask(mut out: str, fe: FnEmitter, n: u64, w: u64, vt:
 /// On x86-64, masks with non-scan or escaping uses pass through a pure identity inline-asm barrier
 /// ([[movemask_needs_x86_barrier]]) so downstream `bitreverse`/`bswap` or SLP per-byte
 /// `bitreverse` cannot hit LLVM 18-23's `combineBITREVERSE` miscompile.
+/// Xtensa (Espressif LLVM) scalarises `<W x i1>` values through its BR register and miscompiles
+/// `trunc <W x i8> to <W x i1>` followed by `bitcast <W x i1> to iW` (Blood-ESP32 issue #17: the
+/// mask comes out 0 for every W >= 16). Fold the low bit of each `<W x i8>` lane with scalar
+/// `extractelement` instead: lane `base + k` lands in bit `k` of an i32 accumulator, the same
+/// value `trunc` + `bitcast` must produce on a little-endian target. Returns the accumulator's
+/// SSA name; `tag` keeps the `lo` and `hi` words of a 64-lane mask apart.
+priv fn emit_xtensa_mask_word(mut out: str, fe: FnEmitter, n: u64, vt: str, mv: str, tag: str, base: u64, count: u64) -> str {
+    let k: u64 = 0u64
+    while k < count {
+        let idx: u64 = base + k
+        let ix: str = ""
+        std.text.push_u64(mut ix, idx)
+        let nm: str = "${tag}${k}"
+        if k == 0u64 {
+            emit_ir1(mut out, fe, "  %xtm_${nm}e_~n = extractelement ${vt} ${mv}, i32 ${ix}\n  %xtm_${nm}t_~n = and i8 %xtm_${nm}e_~n, 1\n  %xtm_${nm}a_~n = zext i8 %xtm_${nm}t_~n to i32\n", n, ix)
+        } else {
+            let pk: u64 = k - 1u64
+            let pnm: str = "${tag}${pk}"
+            emit_ir1(mut out, fe, "  %xtm_${nm}e_~n = extractelement ${vt} ${mv}, i32 ${ix}\n  %xtm_${nm}t_~n = and i8 %xtm_${nm}e_~n, 1\n  %xtm_${nm}z_~n = zext i8 %xtm_${nm}t_~n to i32\n  %xtm_${nm}s_~n = shl i32 %xtm_${nm}z_~n, ${ix}\n  %xtm_${nm}a_~n = or i32 %xtm_${pnm}a_~n, %xtm_${nm}s_~n\n", n, ix)
+        }
+        k += 1u64
+    }
+    let lidx: u64 = count - 1u64
+    "%xtm_${tag}${lidx}a_$n"
+}
+
 priv fn emit_lane_movemask(mut out: str, mut fe: FnEmitter, c: FnCtx, w: u64, dst: u32, src: u32) {
     let isa = fn_simd_isa(c.simd_isa, c.simd_features)
     let n = fresh_tmp(mut fe)
@@ -652,6 +678,18 @@ priv fn emit_lane_movemask(mut out: str, mut fe: FnEmitter, c: FnCtx, w: u64, ds
     let bt = "<$w x i1>"
     let mv = load_lane_value(mut out, mut fe, c.f, src, vt, 1)
     let dreg = reg_ssa(fe, dst)
+    if c.target is LlvmTarget.XtensaEsp32S3 {
+        // No SIMD on Xtensa: never form a wide bool vector (see emit_xtensa_mask_word).
+        if w <= 32u64 {
+            let acc = emit_xtensa_mask_word(mut out, fe, n, vt, mv, "lo", 0u64, w)
+            emit_ir2(mut out, fe, "  ~0 = add i32 ~1, 0\n", n, dreg, acc)
+        } else {
+            let lo = emit_xtensa_mask_word(mut out, fe, n, vt, mv, "lo", 0u64, 32u64)
+            let hi = emit_xtensa_mask_word(mut out, fe, n, vt, mv, "hi", 32u64, 32u64)
+            emit_ir3(mut out, fe, "  %xtm_lo64_~n = zext i32 ~1 to i64\n  %xtm_hi64_~n = zext i32 ~2 to i64\n  %xtm_his_~n = shl i64 %xtm_hi64_~n, 32\n  ~0 = or i64 %xtm_lo64_~n, %xtm_his_~n\n", n, dreg, lo, hi)
+        }
+        return
+    }
     if uses_wasm_bitmask(isa, w) {
         emit_wasm_movemask(mut out, mut fe, c, n, w, vt, mv, dst, dreg)
         return
